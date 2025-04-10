@@ -1,0 +1,159 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Linux
+*~
+.nfs*
+
+
+# VS Code
+.vscode/
+
+# JetBrains IDEs (IntelliJ, PyCharm, CLion, etc.)
+.idea/
+*.iml
+
+# Eclipse
+.project
+.classpath
+.cproject
+.settings/
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+
+# Allgemein
+build/
+dist/
+tmp/
+out/
+output/
+
+# C/C++
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.a
+*.lib
+*.out
+*.elf
+*.bin
+*.hex
+*.dylib
+*.map
+*.ld
+*.d
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake-build-*/
+Makefile
+*.cmake
+compile_commands.json
+
+# Python
+_pycache_/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+env/
+venv/
+pip-log.txt
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# Java
+*.class
+*.jar
+*.war
+*.ear
+target/
+
+# Arduino
+.ino.
+*.elf
+*.hex
+*.eep
+
+# Jupyter
+.ipynb_checkpoints/
+
+# LaTeX
+*.aux
+*.log
+*.toc
+*.lof
+*.lot
+*.fls
+*.out
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+
+
+*.env
+.env.*
+*.key
+*.pem
+*.crt
+secrets.json
+config.json
+credentials.json
+auth.json
+
+
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*.log
+
+# Debug/Profiling
+*.gcda
+*.gcno
+*.gcov
+*.prof
+*.pdb
+*.idb
+*.ipch
+*.tlog
+*.ilk
+
+
+# Sicherungen
+*.old
+*.orig
+*.save
+
+# Git selbst
+.git/
+
+# VS-Code history extension
+.history/
+
+# Installer-/Updaterreste
+*.msi
+*.deb
+*.rpm

@@ -1,2 +1,4 @@
-import Registrierung
-Registrierung.run()
+from Registrierung import RegistrierungSeite
+
+seite = RegistrierungSeite()
+seite.render()

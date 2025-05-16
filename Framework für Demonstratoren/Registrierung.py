@@ -1,4 +1,5 @@
 import streamlit as st
+from Datenbank import create_user_table, add_user, user_exists
 
 class RegistrierungSeite:
     def __init__(self):
@@ -9,7 +10,8 @@ class RegistrierungSeite:
         self.confirm_password = ""
 
     def render(self):
-        # Styling
+        create_user_table()
+
         st.markdown("""
             <style>
             .stApp { background-color: #338022; }
@@ -39,7 +41,6 @@ class RegistrierungSeite:
 
         st.markdown("<h2>Registrierung</h2>", unsafe_allow_html=True)
 
-        # Eingabeformular
         col1, col2, col3 = st.columns([1, 2, 1])
         with col2:
             self.first_name = st.text_input("First name")
@@ -52,9 +53,26 @@ class RegistrierungSeite:
                 self.handle_submit()
 
     def handle_submit(self):
+        self.first_name = self.first_name.strip()
+        self.last_name = self.last_name.strip()
+        self.email = self.email.strip()
+        self.password = self.password.strip()
+        self.confirm_password = self.confirm_password.strip()
+
+        st.write("DEBUG:", {
+            "first_name": self.first_name,
+            "last_name": self.last_name,
+            "email": self.email,
+            "password": self.password,
+            "confirm_password": self.confirm_password
+        })
+
         if not all([self.first_name, self.last_name, self.email, self.password, self.confirm_password]):
-            st.error("Bitte alle Felder ausfüllen.")
+            st.error("❌ Bitte alle Felder ausfüllen.")
         elif self.password != self.confirm_password:
-            st.error("Passwörter stimmen nicht überein.")
+            st.error("❌ Passwörter stimmen nicht überein.")
+        elif user_exists(self.email):
+            st.error("❌ Diese E-Mail ist bereits registriert.")
         else:
+            add_user(self.first_name, self.last_name, self.email, self.password)
             st.success(f"✅ Benutzer {self.first_name} wurde erfolgreich registriert!")

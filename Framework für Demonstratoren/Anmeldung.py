@@ -20,15 +20,15 @@ class Anmeldung:
         self.ausfuehren()
 
     def ausfuehren(self):
-        st.title("Framework für Demos")
-        self.benutzername = st.text_input("Benutzername")
-        self.passwort = st.text_input("Passwort", type="password")
+        st.title("Framework for Demos")
+        self.benutzername = st.text_input("Username")
+        self.passwort = st.text_input("Password", type="password")
 
-        if st.button("Einloggen"):
+        if st.button("Login"):
             if self.benutzername == "admin" and self.passwort == "1234":
-                st.success("Login erfolgreich!")
+                st.success("Login succesfull!")
             else:
-                st.error("Falscher Benutzername oder Passwort.")
+                st.error("Wrong username or password.")
 
 # Anwendung starten
 Anmeldung()

@@ -1,37 +1,62 @@
 import streamlit as st
 import pandas as pd
 import sqlite3
+from Datenbank import create_user_table
 
 class AdminDashboard:
     def __init__(self):
         self.conn = sqlite3.connect("nutzer.db", check_same_thread=False)
         self.cursor = self.conn.cursor()
-        self.init_db()
         self.username_input = ""
-        self.navigation = "Add user"
-
-    def init_db(self):
-        self.cursor.execute("""
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT NOT NULL UNIQUE
-            )
-        """)
-        self.conn.commit()
+        if "admin_view" not in st.session_state:
+            st.session_state.admin_view = "add"
 
     def set_style(self):
         st.markdown("""
-            <style>
-            .stApp { background-color: #338022; }
-            .css-1d391kg { background-color: #226611 !important; }
-            </style>
+        <style>
+        .stApp {
+            background-color: #ffffff;
+        }
+
+        section[data-testid="stSidebar"] {
+            background-color: #338022 !important;
+        }
+
+        section[data-testid="stSidebar"] * {
+            color: white !important;
+        }
+
+        .sidebar-button {
+            background-color: #ffffff !important;
+            color: black !important;
+            font-weight: bold;
+            font-size: 14px !important;
+            padding: 6px 12px !important;
+            border-radius: 5px !important;
+            margin-bottom: 10px !important;
+            width: 100% !important;
+        }
+
+        .sidebar-button:hover {
+            background-color: #dddddd !important;
+        }
+        </style>
         """, unsafe_allow_html=True)
 
     def sidebar(self):
         st.sidebar.title("Welcome")
         st.sidebar.write("**User**")
-        self.navigation = st.sidebar.radio("Navigation", ["Add user", "Delete user"])
-        st.sidebar.button("Log out")
+
+        # Navigation über Buttons
+        if st.sidebar.button("Add user", key="add", help="Add user", type="primary"):
+            st.session_state.admin_view = "add"
+
+        if st.sidebar.button("Delete user", key="delete", help="Delete user", type="primary"):
+            st.session_state.admin_view = "delete"
+
+        st.sidebar.markdown("""<hr style="margin:10px 0;">""", unsafe_allow_html=True)
+
+        st.sidebar.button("Log out", key="logout", help="Logout", type="primary")
 
     def add_user_form(self):
         st.subheader("Add User")
@@ -49,6 +74,23 @@ class AdminDashboard:
                 except sqlite3.IntegrityError:
                     st.error("User already exists.")
 
+    def delete_user_form(self):
+        st.subheader("Delete User")
+
+        df = pd.read_sql_query("SELECT id, username FROM users", self.conn)
+
+        if df.empty:
+            st.info("No users available.")
+            return
+
+        user_to_delete = st.selectbox("Select user", df["username"].tolist())
+
+        if st.button("Delete"):
+            self.cursor.execute("DELETE FROM users WHERE username = ?", (user_to_delete,))
+            self.conn.commit()
+            st.success(f"User '{user_to_delete}' has been deleted.")
+            st.rerun()
+
     def show_user_table(self):
         st.subheader("All Users")
         df = pd.read_sql_query("SELECT id AS ID, username AS Username FROM users", self.conn)
@@ -57,13 +99,15 @@ class AdminDashboard:
     def render(self):
         self.set_style()
         self.sidebar()
-        st.title("Framework for demonstrators ")
-        if self.navigation == "Add user":
+        st.title("Framework for demonstrators")
+
+        if st.session_state.admin_view == "add":
             self.add_user_form()
+        elif st.session_state.admin_view == "delete":
+            self.delete_user_form()
+
         self.show_user_table()
 
-
-#  Startpunkt
 if __name__ == "__main__":
     dashboard = AdminDashboard()
     dashboard.render()

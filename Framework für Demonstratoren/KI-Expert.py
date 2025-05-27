@@ -1,11 +1,17 @@
 import streamlit as st
 
-class KIExpertOberfläche
+class KIExpertOberfläche:
 
-def __init__(self):
-    pass
+  def __init__(self):
+    self.set_style()
+    self.sidebar()
+    self.dashboard()
+    self.add_asset()
+    self.delete_asset()
+    self.logout()
+    
 
-def set_style(self):
+  def set_style(self):
        st.markdown("""
         <style>
         /* Sidebar Hintergrund */
@@ -78,21 +84,31 @@ def set_style(self):
         }
         </style>
         """, unsafe_allow_html=True
-)
+ )
 
-def sidebar(self):
-    pass
+  def sidebar(self):
+        st.sidebar.title("AI-Expert menu")
+        st.sidebar.write("Navigation")
 
-def dashboard(self):
-    pass
+        if st.sidebar.button("Dashboard", key="dashboard"):
+            st.session_state.admin_view = "dashboard"
 
-def add_asset(self):
-    pass
+        if st.sidebar.button("Create an asset", key="Create an asset"):
+            st.session_state.admin_view = "Create an asset"
 
-def delete_asset(self):
-    pass
+        st.sidebar.markdown("""<hr style="margin:10px 0;">""", unsafe_allow_html=True)
+        st.sidebar.button("logout", key="logout")
 
-def logout(self):
-    pass
+  def dashboard(self):
+     pass
+
+  def add_asset(self):
+     pass
+
+  def delete_asset(self):
+     pass
+
+  def logout(self):
+     pass
 
 

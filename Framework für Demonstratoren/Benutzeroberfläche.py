@@ -1,15 +1,21 @@
 import streamlit as st
-##import Anmeldung
+from Anmeldung import Anmeldung
 
 class Benutzerverwaltung:
 
     def __init__(self): ## Konstruktor 
-        self.dashboard()
-        self.dashboardButton()
-        self.sucheNachAsset()
+        #self.dashboard()
+        #self.dashboardButton()
+        #self.sucheNachAsset()
         self.set_style()
+        self.init_session_state()
         self.sidebar()
-    
+        self.navigate()
+        
+    def init_session_state(self):
+        if "seite" not in st.session_state:
+            st.session_state.seite = "dashboard"
+
     def set_style(self):
         st.markdown("""
         <style>
@@ -87,10 +93,18 @@ class Benutzerverwaltung:
     def sidebar(self):
         st.sidebar.title("Welcome")
         st.sidebar.write("USERNAME")
-        self.ausloggenButton()
+        if st.sidebar.button("Dashboard"):
+            st.session_state.seite = "dashboard"
+        if st.sidebar.button("Logout"):
+            Anmeldung()
+            st.session_state.seite = "logout"
+            st.experimental_rerun()
         
-        
-
+    def navigate(self):
+        if st.session_state.seite == "dashboard":
+            self.dashboard()
+        elif st.session_state.seite == "logout":
+            self.logout()   
 
     def dashboard(self): ## ganze design der Seite kommt in diese Methode
         st.title("Dashboard")
@@ -101,12 +115,15 @@ class Benutzerverwaltung:
     def dashboardButton(self): 
         pass
     
-    def ausloggenButton(self):
+    def logout(self):
         if st.sidebar.button("Logout"):
-            st.session_state.seite = "Login"
-            Anmeldung()
-            st.success("Erfolgreich ausgeloggt!")
-            st.experimental_rerun()
+           st.session_state.seite = "Login"
+           Anmeldung()
+           st.success("Erfolgreich ausgeloggt!")
+           st.experimental_rerun()
+           st.success("Erfolgreich ausgeloggt!")
+        #Anmeldung()
+        #st.stop()
 
     def sucheNachAsset(self):
         pass

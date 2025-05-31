@@ -110,7 +110,7 @@ class Benutzerverwaltung:
         st.title("Dashboard")
         st.write("Wellcome in Dashboard!")
         profession = st.text_input("Profession")
-        
+        st.button("Search")
     
     def logout(self):
         if st.sidebar.button("Logout"):

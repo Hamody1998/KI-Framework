@@ -139,8 +139,15 @@ class KIExpertOberfläche:
           asset_name =st.text_input("Asset nName")
           hf_path = st.text_input("Hugging-Face Path")
           asset_type=st.text_input("Asset Type")
-          input_type= st.text_input("Input Type")
-          output_type= st.text_input("Output Type")
+          
+          input_type= st.selectbox(
+              "Input Type",
+              ["PDF","Drag and Drop","Text input"]
+              )
+          output_type= st.selectbox(
+              "Output Type",
+              ["HTML","PDF","Text Output"]
+          )
           Profession =st.text_input("Profession")
           submitted =st.form_submit_button("Save")
           if submitted:

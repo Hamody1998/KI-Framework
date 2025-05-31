@@ -7,11 +7,18 @@ class KIExpertOberfläche:
   def __init__(self):
     self.set_style()
     self.sidebar()
-    self.dashboard()
-    self.add_asset()
-    self.delete_asset()
-    self.logout()
-    
+    self.init_session()
+   # self.dashboard()
+    #self.add_asset()
+    #self.delete_asset()
+    self.navigate()
+    #self.logout()
+
+
+  def init_session(self):
+        if "seite" not in st.session_state:
+            st.session_state.seite = "dashboard"
+
 
   def set_style(self):
        st.markdown("""
@@ -88,10 +95,37 @@ class KIExpertOberfläche:
         """, unsafe_allow_html=True
  )
 
+  
+
   def sidebar(self):
         st.sidebar.title("Welcome")
         st.sidebar.write("USERNAME")
-        self.logout()
+
+        # Button-Navigation
+        if st.sidebar.button("Dashboard"):
+            st.session_state.seite = "dashboard"
+        if st.sidebar.button("Delete an asset"):
+            st.session_state.seite = "delete"
+        if st.sidebar.button("Add an asset"):
+            st.session_state.seite = "add"
+        if st.sidebar.button("Logout"):
+            st.session_state.seite = "logout"
+            st.experimental_rerun()
+        
+  def navigate(self):
+        # Seite initialisieren
+        if "seite" not in st.session_state:
+            st.session_state.seite = "dashboard"
+
+        # Ansicht je nach gewählter Seite anzeigen
+        if st.session_state.seite == "dashboard":
+            self.dashboard()
+        elif st.session_state.seite == "delete":
+            self.delete_asset()
+        elif st.session_state.seite == "add":
+            self.add_asset()
+        elif st.session_state.seite == "logout":
+            self.logout()         
 
   def dashboard(self):
         st.title("Dashboard")
@@ -102,7 +136,8 @@ class KIExpertOberfläche:
      pass
 
   def delete_asset(self):
-     pass
+      st.title("Delete Asset")
+      delete = st.text_input("Delete an asset")
 
   def logout(self):
      if st.sidebar.button("Logout"):

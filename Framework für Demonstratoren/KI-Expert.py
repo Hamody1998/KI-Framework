@@ -133,7 +133,26 @@ class KIExpertOberfläche:
         asset = st.text_input("Looking for an asset")
 
   def add_asset(self):
-     pass
+     st.title("Framework for Demonstrators")
+
+     with st.form("asset_from"):
+          asset_name =st.text_input("Asset nName")
+          hf_path = st.text_input("Hugging-Face Path")
+          asset_type=st.text_input("Asset Type")
+          input_type= st.text_input("Input Type")
+          output_type= st.text_input("Output Type")
+          Profession =st.text_input("Profession")
+          submitted =st.form_submit_button("Save")
+          if submitted:
+              st.success("Asset has been saved")
+              st.write("Preview your entries")
+              st.write(f"Name: {asset_name}")
+              st.write(f"HF_Pfad:{hf_path}")
+              st.write (f"Type: {asset_type}")
+              st.write(f"Input type: {input_type}")
+              st.write(f"Output type: {output_type}")
+              st.write(f"Profession: {Profession}")
+         
 
   def delete_asset(self):
       st.title("Delete Asset")

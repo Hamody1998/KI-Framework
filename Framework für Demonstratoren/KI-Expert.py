@@ -136,7 +136,7 @@ class KIExpertOberfläche:
      st.title("Framework for Demonstrators")
 
      with st.form("asset_from"):
-          asset_name =st.text_input("Asset nName")
+          asset_name =st.text_input("Asset Name")
           hf_path = st.text_input("Hugging-Face Path")
           asset_type=st.text_input("Asset Type")
           

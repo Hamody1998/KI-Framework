@@ -111,9 +111,6 @@ class Benutzerverwaltung:
         st.write("Wellcome in Dashboard!")
         profession = st.text_input("Profession")
         
-
-    def dashboardButton(self): 
-        pass
     
     def logout(self):
         if st.sidebar.button("Logout"):

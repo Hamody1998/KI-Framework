@@ -1,4 +1,6 @@
 import streamlit as st
+from Anmeldung import Anmeldung
+
 
 class KIExpertOberfläche:
 
@@ -87,20 +89,14 @@ class KIExpertOberfläche:
  )
 
   def sidebar(self):
-        st.sidebar.title("AI-Expert menu")
-        st.sidebar.write("Navigation")
-
-        if st.sidebar.button("Dashboard", key="dashboard"):
-            st.session_state.admin_view = "dashboard"
-
-        if st.sidebar.button("Create an asset", key="Create an asset"):
-            st.session_state.admin_view = "Create an asset"
-
-        st.sidebar.markdown("""<hr style="margin:10px 0;">""", unsafe_allow_html=True)
-        st.sidebar.button("logout", key="logout")
+        st.sidebar.title("Welcome")
+        st.sidebar.write("USERNAME")
+        self.logout()
 
   def dashboard(self):
-     pass
+        st.title("Dashboard")
+        st.write("Wellcome in Dashboard!")
+        asset = st.text_input("Looking for an asset")
 
   def add_asset(self):
      pass
@@ -109,6 +105,10 @@ class KIExpertOberfläche:
      pass
 
   def logout(self):
-     pass
+     if st.sidebar.button("Logout"):
+            st.session_state.seite = "Login"
+            Anmeldung()
+            st.success("Erfolgreich ausgeloggt!")
+            st.experimental_rerun()
 
-
+KIExpertOberfläche()

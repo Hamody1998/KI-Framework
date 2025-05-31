@@ -93,8 +93,8 @@ class Benutzerverwaltung:
 
 
     def dashboard(self): ## ganze design der Seite kommt in diese Methode
-        st.title("📊 Dashboard")
-        st.write("Willkommen im Dashboard!")
+        st.title("Dashboard")
+        st.write("Wellcome in Dashboard!")
         profession = st.text_input("Profession")
         
 

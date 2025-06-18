@@ -146,9 +146,9 @@ class KIExpertInterface:
 
         with st.form("asset_form"):
             asset_name = st.text_input("Asset Name")
-            hf_input = st.text_input("Hugging Face Path (z. B. https://huggingface.co/dbmdz/bert-large-cased-finetuned-conll03-english)")
-            input_type = st.selectbox("Input Type", ["Drag and Drop", "Text input"])
-            output_type = st.selectbox("Output Type", ["HTML", "PDF", "Text Output"])
+            hf_input = st.text_input("Hugging Face Path")
+            input_type = st.selectbox("Input Type", ["Text input", "Drag and Drop"])
+            output_type = st.selectbox("Output Type", ["Text Output","PDF","HTML"])
             profession = st.text_input("Profession")
             submitted = st.form_submit_button("Save")
 

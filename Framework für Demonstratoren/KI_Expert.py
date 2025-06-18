@@ -95,7 +95,7 @@ class KIExpertInterface:
 
             if st.button(f"Run: {name}", key=f"run_{model_id}"):
                 if input_value:
-                    with st.spinner("Lade Modell und prüfe Verfügbarkeit..."):
+                    with st.spinner("Download model and check availability..."):
                         try:
                             ner_pipeline = pipeline(
                                 "ner",
@@ -104,40 +104,54 @@ class KIExpertInterface:
                                 device=-1  
                             )
 
-                            ner_pipeline("Testlauf")
+                            ner_pipeline("Test run")
 
                         except Exception as preload_error:
-                            st.error("Modell konnte nicht geladen werden.")
+                            st.error("Model could not be loaded.")
                             st.code(str(preload_error))
                             continue
 
                         try:
                             result = ner_pipeline(input_value)
 
-                            st.success("Ergebnis:")
+                            st.success("Result:")
                             st.json(result)
 
                             if output_type == "PDF":
+                                # PDF-Generierung korrigiert
                                 pdf = FPDF()
                                 pdf.add_page()
                                 pdf.set_font("Arial", size=12)
+                                
+                                # Titel hinzufügen
+                                pdf.cell(200, 10, txt=f"NER Results for {name}", ln=True, align="C")
+                                pdf.ln(10)
+                                
+                                # Ergebnisse hinzufügen
                                 for item in result:
-                                    line = f"{item['word']} → {item['entity_group']} ({round(item['score'], 2)})"
-                                    pdf.multi_cell(0, 10, line)
+                                    # Text für PDF-kompatible Kodierung vorbereiten
+                                    word = str(item.get('word', '')).encode('latin-1', 'replace').decode('latin-1')
+                                    entity = str(item.get('entity_group', '')).encode('latin-1', 'replace').decode('latin-1')
+                                    score = round(item.get('score', 0), 2)
+                                    
+                                    line = f"{word} -> {entity} (Score: {score})"
+                                    pdf.cell(200, 10, txt=line, ln=True)
 
-                                pdf_output = io.BytesIO()
-                                pdf_bytes = pdf.output(dest='S').encode('latin-1')
-                                pdf_output.write(pdf_bytes)
+                                # PDF in BytesIO speichern
+                                pdf_buffer = io.BytesIO()
+                                pdf_string = pdf.output(dest='S')
+                                pdf_buffer.write(pdf_string.encode('latin-1'))
+                                pdf_buffer.seek(0)
 
                                 st.download_button(
                                     label="Download PDF",
-                                    data=pdf_output.getvalue(),
+                                    data=pdf_buffer.getvalue(),
                                     file_name=f"ner_result_{name}.pdf",
                                     mime="application/pdf"
                                 )
 
                         except Exception as e:
-                            st.error(f"Fehler beim Modellaufruf: {e}")
+                            st.error(f"Error calling model: {e}")
                 else:
                     st.warning("Please provide input.")
 

@@ -73,10 +73,92 @@ class KIExpertInterface:
         elif seite == "delete":
             self.delete_asset()
 
-    def dashboard(self):
-        st.title("AI Expert Dashboard")
-        st.info("Select a model and enter your input to run the demo.")
+    def show_model_interface(self, model, timeout=180):
+        model_id, name, hf_path, asset_type, input_type, output_type, profession = model
+        
+        # Header with back button
+        col1, col2 = st.columns([6, 1])
+        with col1:
+            st.title(f"{name}")
+        with col2:
+            st.markdown(
+                f"""
+                <style>
+                    [data-testid="stButton"] button {{
+                        width: 80px !important;
+                        height: 35px !important;
+                        margin-top: 25px;
+                    }}
+                </style>
+                """,
+                unsafe_allow_html=True,
+            )
+            if st.button("Back", type="secondary"):
+                st.session_state.selected_model = None
+                st.rerun()
+        
+        # Model info box
+        st.markdown(f"""
+        <div style="
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            background-color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        ">
+            <p><strong>Modell ID:</strong> <code>{hf_path}</code></p>
+            <p><strong>Task:</strong> {asset_type}</p>
+            <p><strong>Input:</strong> {input_type}</p>
+            <p><strong>Output:</strong> {output_type}</p>
+            <p><strong>Fachgebiet:</strong> {profession or 'Nicht angegeben'}</p>
+        </div>
+        """, unsafe_allow_html=True)
 
+        # Input section
+        st.markdown("### Input")
+        input_value = ""
+        if input_type == "Text input":
+            input_value = st.text_area(
+                "Enter text",
+                height=150,
+                placeholder="Enter your text here...",
+                key=f"input_{model_id}"
+            )
+        elif input_type == "Drag and Drop":
+            uploaded_file = st.file_uploader(
+                "Upload file",
+                key=f"upload_{model_id}"
+            )
+            if uploaded_file is not None:
+                input_value = uploaded_file.read().decode("utf-8", errors="ignore")
+
+        # Run button
+        col1, col2 = st.columns([1, 5])
+        with col1:
+            run_button = st.button("run", key=f"run_{model_id}", use_container_width=True)
+        
+        if run_button:
+            if input_value:
+                with st.spinner("Processing request..."):
+                    if asset_type == "NER" or asset_type == "Other":
+                        self.run_ner_model(input_value, hf_path, name, output_type)
+                    elif asset_type == "LLM":
+                        self.run_llm_model(input_value, hf_path, name, output_type, timeout)
+                    else:
+                        st.warning(f"Modelltyp '{asset_type}' is not yet supported.")
+            else:
+                st.warning("Please enter some text.")
+
+    def dashboard(self):
+        if "selected_model" in st.session_state and st.session_state.selected_model:
+            self.show_model_interface(st.session_state.selected_model)
+            return
+
+        st.title("AI model gallery")
+        st.markdown("### Choose a model from the gallery.")
+
+        # Sidebar Settings
         st.sidebar.markdown("### LLM Settings")
         timeout_option = st.sidebar.radio("Timeout Setting", 
                                          ["Automatic (based on model size)", 
@@ -92,13 +174,14 @@ class KIExpertInterface:
             st.sidebar.caption("Note: Large models may need more than 3 minutes.")
         else:
             st.sidebar.caption("Small models: 3 minutes, Large models: 5 minutes")
-        
+
+        # Search and Filter
         if "profession_filter" not in st.session_state:
             st.session_state.profession_filter = ""
             
         col1, col2 = st.columns([3, 1])
         with col1:
-            profession = st.text_input("Filter by field", value=st.session_state.profession_filter)
+            profession = st.text_input("Filter by subject area", value=st.session_state.profession_filter)
         with col2:
             if st.button("Search"):
                 st.session_state.profession_filter = profession
@@ -113,37 +196,50 @@ class KIExpertInterface:
         if not filtered_assets:
             st.info("No models found. Please try a different search term.")
         else:
-            st.write(f"{len(filtered_assets)} models found.")
-        
-        for model in filtered_assets:
+            st.write(f"{len(filtered_assets)} Models found.")
+
+        # Display models in a grid
+        cols = st.columns(2)
+        for idx, model in enumerate(filtered_assets):
             model_id, name, hf_path, asset_type, input_type, output_type, profession = model
-            st.subheader(name)
-            st.write(f"Model ID: {hf_path}")
-            st.write(f"Task: {asset_type}")
-            st.write(f"Input Type: {input_type}")
-            st.write(f"Output Type: {output_type}")
-            st.write(f"Profession: {profession or 'Not specified'}")
-
-            input_value = ""
-            if input_type == "Text input":
-                input_value = st.text_area(f"Input for {name}", key=f"input_{model_id}")
-            elif input_type == "Drag and Drop":
-                uploaded_file = st.file_uploader(f"Upload file for {name}", key=f"upload_{model_id}")
-                if uploaded_file is not None:
-                    input_value = uploaded_file.read().decode("utf-8", errors="ignore")
-
-            if st.button(f"Run: {name}", key=f"run_{model_id}"):
-                if input_value:
-                    if asset_type == "NER" or asset_type == "Other":
-                        self.run_ner_model(input_value, hf_path, name, output_type)
-                    elif asset_type == "LLM":
-                        self.run_llm_model(input_value, hf_path, name, output_type, timeout)
-                    else:
-                        st.warning(f"Model type '{asset_type}' is not yet supported.")
-                else:
-                    st.warning("Please enter an input.")
-            
-            st.markdown("---")
+            with cols[idx % 2]:
+                # Make the entire card clickable
+                card_clicked = st.container()
+                with card_clicked:
+                    st.markdown(f"""
+                    <div style="
+                        border: 1px solid #ddd;
+                        border-radius: 10px;
+                        padding: 20px;
+                        margin: 10px 0;
+                        background-color: white;
+                        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                        cursor: pointer;
+                        transition: transform 0.2s, box-shadow 0.2s;
+                    ">
+                        <h3 style="color: #338022; margin-top: 0;">{name}</h3>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <span style="
+                                background-color: #e8f5e9;
+                                padding: 4px 8px;
+                                border-radius: 4px;
+                                font-size: 0.9em;
+                            ">{asset_type}</span>
+                            <span style="
+                                background-color: #e3f2fd;
+                                padding: 4px 8px;
+                                border-radius: 4px;
+                                font-size: 0.9em;
+                            ">{profession or 'General'}</span>
+                        </div>
+                        <p style="margin: 10px 0;"><strong>Input:</strong> {input_type}</p>
+                        <p style="margin: 10px 0;"><strong>Output:</strong> {output_type}</p>
+                    </div>
+                    """, unsafe_allow_html=True)
+                    
+                    if st.button("Open", type="secondary", key=f"open_{model_id}", use_container_width=True):
+                        st.session_state.selected_model = model
+                        st.rerun()
 
     def add_asset(self):
         st.title("Add a New Asset")

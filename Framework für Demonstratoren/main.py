@@ -11,15 +11,15 @@ create_user_table()
 create_asset_table()
 create_example_users()
 
-if "seite" not in st.session_state:
-    st.session_state["seite"] = "anmeldung"
+if "Page" not in st.session_state:
+    st.session_state["Page"] = "Login"
 
 def zeige_anmeldung():
-    st.session_state["seite"] = "anmeldung"
+    st.session_state["Page"] = "Login"
     st.rerun()
 
 def zeige_registrierung():
-    st.session_state["seite"] = "registrierung"
+    st.session_state["Page"] = "registration"
     st.rerun()
 
 if "role" in st.session_state:
@@ -35,14 +35,14 @@ if "role" in st.session_state:
         Benutzerverwaltung()
         st.stop()
 
-if st.session_state["seite"] == "anmeldung":
+if st.session_state["Page"] == "Login":
     Anmeldung()
     st.markdown("---")
-    if st.button("Noch kein Konto? Jetzt registrieren"):
+    if st.button("Don't have an account yet? Register now"):
         zeige_registrierung()
 
-elif st.session_state["seite"] == "registrierung":
+elif st.session_state["Page"] == "registration":
     RegistrierungSeite().render()
     st.markdown("---")
-    if st.button("Zurück zur Anmeldung"):
+    if st.button("Back to login"):
         zeige_anmeldung()

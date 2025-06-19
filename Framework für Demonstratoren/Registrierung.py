@@ -40,7 +40,7 @@ class RegistrierungSeite:
         """, unsafe_allow_html=True)
 
         
-        st.markdown("<h2>Registrierung</h2>", unsafe_allow_html=True)
+        st.markdown("<h2>Registration</h2>", unsafe_allow_html=True)
 
         col1, col2, col3 = st.columns([1, 2, 1])
         with col2:
@@ -61,11 +61,11 @@ class RegistrierungSeite:
         self.confirm_password = self.confirm_password.strip()
 
         if not all([self.first_name, self.last_name, self.email, self.password, self.confirm_password]):
-            st.error("Bitte alle Felder ausfüllen.")
+            st.error("Please fill in all fields.")
         elif self.password != self.confirm_password:
-            st.error("Passwörter stimmen nicht überein.")
+            st.error("Passwords do not match.")
         elif user_exists(self.email):
-            st.error("Diese E-Mail ist bereits registriert.")
+            st.error("This email is already registered.")
         else:
             add_user(self.first_name, self.last_name, self.email, self.password, "user")
-            st.success(f" Benutzer {self.first_name} wurde erfolgreich registriert!")
+            st.success(f" User {self.first_name} was successfully registered!")

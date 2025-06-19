@@ -35,12 +35,12 @@ class Anmeldung:
             </style>
         """, unsafe_allow_html=True)
 
-        st.markdown("<h2>Anmeldung</h2>", unsafe_allow_html=True)
+        st.markdown("<h2>Registration</h2>", unsafe_allow_html=True)
 
         col1, col2, col3 = st.columns([1, 2, 1])
         with col2:
             self.email = st.text_input("E-Mail")
-            self.password = st.text_input("Passwort", type="password")
+            self.password = st.text_input("password", type="password")
 
             if st.button("Login"):
                 self.pruefe_login()
@@ -57,6 +57,6 @@ class Anmeldung:
                 st.session_state["role"] = rolle
                 st.rerun()  
             else:
-                st.error("Falsches Passwort.")
+                st.error("Incorrect password.")
         else:
-            st.error("Benutzer nicht gefunden.")
+            st.error("User not found.")

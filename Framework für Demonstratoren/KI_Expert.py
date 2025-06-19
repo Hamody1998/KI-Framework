@@ -9,7 +9,7 @@ from OllamaVerbindung import OllamaVerbindung
 
 class KIExpertInterface:
 
-    def __init__(self):
+    def _init_(self):
         self.hf_api = HfApi()
         self.ollama_verbindung = OllamaVerbindung()
         self.set_style()
@@ -118,11 +118,11 @@ class KIExpertInterface:
         for model in filtered_assets:
             model_id, name, hf_path, asset_type, input_type, output_type, profession = model
             st.subheader(name)
-            st.write(f"Model ID: `{hf_path}`")
-            st.write(f"Task: `{asset_type}`")
-            st.write(f"Input Type: `{input_type}`")
-            st.write(f"Output Type: `{output_type}`")
-            st.write(f"Profession: `{profession or 'Not specified'}`")
+            st.write(f"Model ID: {hf_path}")
+            st.write(f"Task: {asset_type}")
+            st.write(f"Input Type: {input_type}")
+            st.write(f"Output Type: {output_type}")
+            st.write(f"Profession: {profession or 'Not specified'}")
 
             input_value = ""
             if input_type == "Text input":
@@ -134,7 +134,7 @@ class KIExpertInterface:
 
             if st.button(f"Run: {name}", key=f"run_{model_id}"):
                 if input_value:
-                    if asset_type == "NER":
+                    if asset_type == "NER" or asset_type == "Other":
                         self.run_ner_model(input_value, hf_path, name, output_type)
                     elif asset_type == "LLM":
                         self.run_llm_model(input_value, hf_path, name, output_type, timeout)
@@ -171,7 +171,7 @@ class KIExpertInterface:
                 try:
                     if model_source == "Hugging Face":
                         model_id = model_id.replace("https://huggingface.co/", "").strip("/")
-                        st.caption(f"Detected Hugging Face model ID: `{model_id}`")
+                        st.caption(f"Detected Hugging Face model ID: {model_id}")
                         
                         try:
                             model_info = self.hf_api.model_info(model_id)
@@ -191,7 +191,7 @@ class KIExpertInterface:
                             st.error(f"Hugging Face model not found or access denied: {e}")
                             return
                     else:
-                        st.caption(f"Ollama model: `{model_id}`")
+                        st.caption(f"Ollama model: {model_id}")
                     
                     Datenbank.create_asset_table()
                     Datenbank.add_asset(
@@ -222,28 +222,79 @@ class KIExpertInterface:
     def run_ner_model(self, input_value, hf_path, name, output_type):
         with st.spinner("Loading and checking NER model..."):
             try:
-                ner_pipeline = pipeline(
-                    "ner",
-                    model=hf_path,
-                    aggregation_strategy="simple",
-                    device=-1  
-                )
-
-                ner_pipeline("Test run")
+                # Debugging info
+                st.info(f"Processing NER request with model: {hf_path}")
                 
-                try:
-                    result = ner_pipeline(input_value)
-                    st.success("Result:")
-                    st.json(result)
-                    
-                    if output_type == "PDF":
-                        self.generate_ner_pdf(result, name)
+                # Check if the model is from Hugging Face or Ollama
+                if "/" in hf_path and not hf_path.startswith("http"):
+                    # This is a Hugging Face model path
+                    st.info("Using Hugging Face pipeline for NER")
+                    try:
+                        import torch
+                        device = 0 if torch.cuda.is_available() else -1
+                        st.info(f"Using device: {'GPU' if device==0 else 'CPU'}")
                         
-                except Exception as e:
-                    st.error(f"Error calling the model: {e}")
-            except Exception as preload_error:
-                st.error("Model could not be loaded.")
-                st.code(str(preload_error))
+                        ner_pipeline = pipeline(
+                            "ner",
+                            model=hf_path,
+                            aggregation_strategy="simple",
+                            device=device
+                        )
+                        
+                        # Test run with a short text
+                        st.info("Running test inference...")
+                        test_result = ner_pipeline("This is a test for Berlin and Google.")
+                        st.info(f"Test successful: {str(test_result)[:100]}")
+                        
+                        # Actual run
+                        result = ner_pipeline(input_value)
+                        st.success(f"NER processing completed successfully")
+                    except Exception as hf_error:
+                        st.error(f"Error with Hugging Face model: {hf_error}")
+                        # Fallback to Ollama
+                        st.warning("Falling back to Ollama for NER processing")
+                        prompt = f"Extract named entities from the following text. Format the output as a JSON array with objects containing 'word', 'entity_group', and 'score' fields. Entity types should include PERSON, ORGANIZATION, LOCATION, DATE, etc.:\n\n{input_value}"
+                        result = self.ollama_verbindung.query_dynamic(prompt, "llama3:8b")
+                else:
+                    # This is an Ollama model
+                    st.info(f"Using Ollama model: {hf_path}")
+                    prompt = f"Extract named entities from the following text. Format the output as a JSON array with objects containing 'word', 'entity_group', and 'score' fields. Entity types should include PERSON, ORGANIZATION, LOCATION, DATE, etc.:\n\n{input_value}"
+                    result = self.ollama_verbindung.query_dynamic(prompt, hf_path)
+                
+                # Display results
+                st.success("NER Results:")
+                
+                # Handle different result formats
+                if isinstance(result, list):
+                    st.json(result)
+                elif isinstance(result, str):
+                    st.text("Raw output from model:")
+                    st.write(result)
+                    # Try to extract JSON from the string if possible
+                    try:
+                        import re
+                        import json
+                        # Look for JSON array pattern
+                        json_match = re.search(r'\[\s*\{.\}\s\]', result, re.DOTALL)
+                        if json_match:
+                            json_str = json_match.group(0)
+                            parsed_json = json.loads(json_str)
+                            st.success("Extracted JSON result:")
+                            st.json(parsed_json)
+                            # Use the parsed JSON for PDF generation
+                            result = parsed_json
+                    except Exception as json_error:
+                        st.warning(f"Could not parse JSON from result: {json_error}")
+                else:
+                    st.write(result)
+                
+                # Generate PDF if requested
+                if output_type == "PDF":
+                    self.generate_ner_pdf(result, name)
+                    
+            except Exception as e:
+                st.error(f"Error with the NER model: {e}")
+                st.code(str(e))
 
     def run_llm_model(self, input_value, model_path, name, output_type, timeout=60):
         with st.spinner("Processing LLM request..."):
@@ -271,13 +322,23 @@ class KIExpertInterface:
         pdf.cell(200, 10, text=f"NER Results for {name}", ln=True, align="C")
         pdf.ln(10)
         
-        for item in result:
-            word = str(item.get('word', '')).encode('latin-1', 'replace').decode('latin-1')
-            entity = str(item.get('entity_group', '')).encode('latin-1', 'replace').decode('latin-1')
-            score = round(item.get('score', 0), 2)
-            
-            line = f"{word} -> {entity} (Score: {score})"
-            pdf.cell(200, 10, text=line, ln=True)
+        # Handle different result formats
+        if isinstance(result, list):
+            # Standard HuggingFace format
+            for item in result:
+                if isinstance(item, dict):
+                    word = str(item.get('word', '')).encode('latin-1', 'replace').decode('latin-1')
+                    entity = str(item.get('entity_group', '')).encode('latin-1', 'replace').decode('latin-1')
+                    score = round(item.get('score', 0), 2)
+                    
+                    line = f"{word} -> {entity} (Score: {score})"
+                    pdf.cell(200, 10, text=line, ln=True)
+        elif isinstance(result, str):
+            # Handle string result from Ollama
+            pdf.multi_cell(0, 10, text=result[:2000] + ("..." if len(result) > 2000 else ""))
+        else:
+            # Handle other formats
+            pdf.multi_cell(0, 10, text=str(result)[:2000] + ("..." if len(str(result)) > 2000 else ""))
 
         pdf_buffer = io.BytesIO()
         pdf_output = pdf.output(dest='S')
@@ -335,6 +396,9 @@ class KIExpertInterface:
             </div>"""
             st.markdown(html_content, unsafe_allow_html=True)
         else:
-            st.json(result)
+            try:
+                st.json(result)
+            except Exception:
+                st.write(result)
 
 KIExpertInterface()

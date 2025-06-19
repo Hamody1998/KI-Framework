@@ -3,9 +3,9 @@ from Anmeldung import Anmeldung
 import Datenbank
 from OllamaVerbindung import OllamaVerbindung
 
-class Benutzerverwaltung:
+class Benutzeroberfläche:
 
-    def __init__(self): ## Konstruktor
+    def _init_(self): ## Konstruktor
         self.ollama_verbindung = OllamaVerbindung()
         self.set_style()
         self.init_session_state()
@@ -174,8 +174,8 @@ class Benutzerverwaltung:
                 if input_value:
                     with st.spinner(f"Processing request with {display_name}..."):
                         try:
-                            if asset_type == "NER":
-                                st.warning("NER models can only be executed by the AI expert.")
+                            if asset_type == "NER" or asset_type == "Other":
+                                st.warning("NER and specialized models can only be executed by the AI expert. Please contact an expert to use this model.")
                             elif asset_type == "LLM":
                                 # LLM models can be used by users
                                 result = self.ollama_verbindung.query_dynamic(input_value, hf_path)
@@ -202,4 +202,4 @@ class Benutzerverwaltung:
            st.rerun()
            st.success("Successfully logged out!")
 
-Benutzerverwaltung()
+Benutzeroberfläche()

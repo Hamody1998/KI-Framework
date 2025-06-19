@@ -18,8 +18,8 @@ class KIExpertInterface:
         self.navigate()
 
     def init_session(self):
-        if "page" not in st.session_state:
-            st.session_state.page = "dashboard"
+        if "seite" not in st.session_state:
+            st.session_state.seite = "dashboard"
 
     def set_style(self):
         st.markdown("""
@@ -56,36 +56,73 @@ class KIExpertInterface:
         st.sidebar.write("Logged in as Expert")
 
         if st.sidebar.button("Dashboard"):
-            st.session_state.page = "dashboard"
+            st.session_state.seite = "dashboard"
         if st.sidebar.button("Add an asset"):
-            st.session_state.page = "add"
+            st.session_state.seite = "add"
         if st.sidebar.button("Delete an asset"):
-            st.session_state.page = "delete"
+            st.session_state.seite = "delete"
         if st.sidebar.button("Logout"):
             self.logout()
 
     def navigate(self):
-        page = st.session_state.page
-        if page == "dashboard":
+        seite = st.session_state.seite
+        if seite == "dashboard":
             self.dashboard()
-        elif page == "add":
+        elif seite == "add":
             self.add_asset()
-        elif page == "delete":
+        elif seite == "delete":
             self.delete_asset()
 
     def dashboard(self):
         st.title("AI Expert Dashboard")
         st.info("Select a model and enter your input to run the demo.")
 
-        models = Datenbank.get_all_assets()
-
-        for model in models:
+        st.sidebar.markdown("### LLM Settings")
+        timeout_option = st.sidebar.radio("Timeout Setting", 
+                                         ["Automatic (based on model size)", 
+                                          "Set manually"])
+        
+        timeout = 0
+        if timeout_option == "Set manually":
+            timeout = st.sidebar.slider("Timeout (seconds)", 
+                                       min_value=60, 
+                                       max_value=600, 
+                                       value=180, 
+                                       step=60)
+            st.sidebar.caption("Note: Large models may need more than 3 minutes.")
+        else:
+            st.sidebar.caption("Small models: 3 minutes, Large models: 5 minutes")
+        
+        if "profession_filter" not in st.session_state:
+            st.session_state.profession_filter = ""
+            
+        col1, col2 = st.columns([3, 1])
+        with col1:
+            profession = st.text_input("Filter by field", value=st.session_state.profession_filter)
+        with col2:
+            if st.button("Search"):
+                st.session_state.profession_filter = profession
+        
+        all_assets = Datenbank.get_all_assets()
+        
+        if st.session_state.profession_filter:
+            filtered_assets = [asset for asset in all_assets if st.session_state.profession_filter.lower() in (asset[6] or "").lower()]
+        else:
+            filtered_assets = all_assets
+            
+        if not filtered_assets:
+            st.info("No models found. Please try a different search term.")
+        else:
+            st.write(f"{len(filtered_assets)} models found.")
+        
+        for model in filtered_assets:
             model_id, name, hf_path, asset_type, input_type, output_type, profession = model
             st.subheader(name)
             st.write(f"Model ID: `{hf_path}`")
             st.write(f"Task: `{asset_type}`")
             st.write(f"Input Type: `{input_type}`")
             st.write(f"Output Type: `{output_type}`")
+            st.write(f"Profession: `{profession or 'Not specified'}`")
 
             input_value = ""
             if input_type == "Text input":
@@ -97,177 +134,34 @@ class KIExpertInterface:
 
             if st.button(f"Run: {name}", key=f"run_{model_id}"):
                 if input_value:
-                    # Verarbeitung je nach Modeltyp (NER oder LLM)
                     if asset_type == "NER":
                         self.run_ner_model(input_value, hf_path, name, output_type)
                     elif asset_type == "LLM":
-                        self.run_llm_model(input_value, hf_path, name, output_type)
+                        self.run_llm_model(input_value, hf_path, name, output_type, timeout)
                     else:
-                        st.warning(f"Modelltyp '{asset_type}' wird noch nicht unterstützt.")
+                        st.warning(f"Model type '{asset_type}' is not yet supported.")
                 else:
-                    st.warning("Bitte geben Sie einen Input ein.")
-
-    def run_ner_model(self, input_value, hf_path, name, output_type):
-        with st.spinner("NER-Modell wird geladen und geprüft..."):
-            try:
-                ner_pipeline = pipeline(
-                    "ner",
-                    model=hf_path,
-                    aggregation_strategy="simple",
-                    device=-1  
-                )
-
-                ner_pipeline("Test run")
-                
-                try:
-                    result = ner_pipeline(input_value)
-                    
-                    st.success("Ergebnis:")
-                    st.json(result)
-                    
-                    if output_type == "PDF":
-                        self.generate_ner_pdf(result, name)
-                        
-                except Exception as e:
-                    st.error(f"Fehler beim Modellaufruf: {e}")
-            except Exception as preload_error:
-                st.error("Modell konnte nicht geladen werden.")
-                st.code(str(preload_error))
-                
-    def run_llm_model(self, input_value, model_path, name, output_type, timeout = 60):
-        with st.spinner("LLM-Anfrage wird über Ollama-Server verarbeitet..."):
-            try:
-                # Nutze die OllamaVerbindung, um die LLM-Anfrage zu verarbeiten
-                result = self.ollama_verbindung.query_dynamic(input_value, model_path, timeout)
-                
-                st.success("Ergebnis:")
-                
-                # Je nach Rückgabetyp formatieren
-                if isinstance(result, str):
-                    st.write(result)
-                else:
-                    st.json(result)
-                
-                # Output-Verarbeitung
-                if output_type == "PDF":
-                    self.generate_llm_pdf(result, name, input_value)
-                elif output_type == "HTML":
-                    self.display_html_output(result, name)
-                    
-            except Exception as e:
-                st.error(f"Fehler bei der Ollama-Verbindung: {e}")
-
-    def generate_ner_pdf(self, result, name):
-        pdf = FPDF()
-        pdf.add_page()
-        pdf.set_font("Arial", size=12)
-        
-        # Titel hinzufügen
-        pdf.cell(200, 10, text=f"NER Results for {name}", ln=True, align="C")
-        pdf.ln(10)
-        
-        # Ergebnisse hinzufügen
-        for item in result:
-            # Text für PDF-kompatible Kodierung vorbereiten
-            word = str(item.get('word', '')).encode('latin-1', 'replace').decode('latin-1')
-            entity = str(item.get('entity_group', '')).encode('latin-1', 'replace').decode('latin-1')
-            score = round(item.get('score', 0), 2)
+                    st.warning("Please enter an input.")
             
-            line = f"{word} -> {entity} (Score: {score})"
-            pdf.cell(200, 10, text=line, ln=True)
-
-        # PDF in BytesIO speichern
-        pdf_buffer = io.BytesIO()
-        pdf_output = pdf.output(dest='S')
-        if isinstance(pdf_output, str):
-            pdf_buffer.write(pdf_output.encode('latin-1'))
-        else:
-            pdf_buffer.write(pdf_output)
-        pdf_buffer.seek(0)
-
-        st.download_button(
-            label="PDF herunterladen",
-            data=pdf_buffer.getvalue(),
-            file_name=f"ner_result_{name}.pdf",
-            mime="application/pdf"
-        )
-
-    def generate_llm_pdf(self, result, name, prompt):
-        pdf = FPDF()
-        pdf.add_page()
-        pdf.set_font("Arial", size=12)
-        
-        # Titel und Prompt
-        pdf.cell(200, 10, text=f"LLM Results for {name}", ln=True, align="C")
-        pdf.ln(5)
-        pdf.cell(200, 10, text="Eingabe:", ln=True)
-        pdf.multi_cell(0, 10, text=prompt[:500] + ("..." if len(prompt) > 500 else ""))
-        pdf.ln(5)
-        
-        # Ergebnisse
-        pdf.cell(200, 10, text="Antwort:", ln=True)
-        
-        # Text für PDF aufbereiten
-        if isinstance(result, str):
-            result_text = result
-        else:
-            try:
-                result_text = str(result)
-            except:
-                result_text = "Komplexes JSON-Ergebnis - siehe Anwendung"
-        
-        # Begrenze die Länge der Ausgabe
-        pdf.multi_cell(0, 10, text=result_text[:2000] + ("..." if len(result_text) > 2000 else ""))
-        
-        # PDF in BytesIO speichern
-        pdf_buffer = io.BytesIO()
-        pdf_output = pdf.output(dest='S')
-        if isinstance(pdf_output, str):
-            pdf_buffer.write(pdf_output.encode('latin-1'))
-        else:
-            pdf_buffer.write(pdf_output)
-        pdf_buffer.seek(0)
-
-        st.download_button(
-            label="PDF herunterladen",
-            data=pdf_buffer.getvalue(),
-            file_name=f"llm_result_{name}.pdf",
-            mime="application/pdf"
-        )
-        
-    def display_html_output(self, result, name):
-        if isinstance(result, str):
-            html_content = f"""<div style="background-color: #f5f5f5; padding: 15px; border-radius: 5px;">
-                <h3>Ergebnis von {name}</h3>
-                <pre style="white-space: pre-wrap;">{result}</pre>
-            </div>"""
-            st.markdown(html_content, unsafe_allow_html=True)
-        else:
-            st.json(result)
+            st.markdown("---")
 
     def add_asset(self):
         st.title("Add a New Asset")
-
-        # Ollama-Modelle abrufen
         ollama_models = self.ollama_verbindung.get_ollama_models()
 
         with st.form("asset_form"):
             asset_name = st.text_input("Asset Name")
-            
-            # Modellquelle auswählen
-            model_source = st.radio("Modellquelle", ["Hugging Face", "Ollama Server"])
+            model_source = st.radio("Model source", ["Hugging Face", "Ollama Server"])
             
             model_id = ""
             if model_source == "Hugging Face":
-                hf_input = st.text_input("Hugging Face Pfad")
+                hf_input = st.text_input("Hugging Face path")
                 model_id = hf_input.strip()
             else:
-                ollama_model = st.selectbox("Ollama Modell", ollama_models)
+                ollama_model = st.selectbox("Ollama model", ollama_models)
                 model_id = ollama_model
             
-            # Modelltyp explizit auswählen
-            asset_type = st.selectbox("Modelltyp", ["NER", "LLM"])
-            
+            asset_type = st.selectbox("Model type", ["NER", "LLM"])
             input_type = st.selectbox("Input Type", ["Text input", "Drag and Drop"])
             output_type = st.selectbox("Output Type", ["Text Output", "PDF", "HTML"])
             profession = st.text_input("Profession")
@@ -275,7 +169,6 @@ class KIExpertInterface:
 
             if submitted:
                 try:
-                    # Unterschiedliche Validierung je nach Modellquelle
                     if model_source == "Hugging Face":
                         model_id = model_id.replace("https://huggingface.co/", "").strip("/")
                         st.caption(f"Detected Hugging Face model ID: `{model_id}`")
@@ -292,18 +185,14 @@ class KIExpertInterface:
                                 "translation": "Translation"
                             }
                             
-                            # Wenn kein Typ explizit ausgewählt wurde, versuchen wir ihn zu erkennen
                             if not asset_type:
                                 asset_type = asset_type_map.get(pipeline_tag, "Other")
                         except Exception as e:
-                            st.error(f"Hugging Face Modell nicht gefunden oder Zugriff verweigert: {e}")
+                            st.error(f"Hugging Face model not found or access denied: {e}")
                             return
                     else:
-                        # Bei Ollama-Modellen keine Validierung über Hugging Face
-                        st.caption(f"Ollama Modell: `{model_id}`")
-                        # Wir verwenden hier den explizit ausgewählten asset_type
+                        st.caption(f"Ollama model: `{model_id}`")
                     
-                    # Modell in die Datenbank eintragen
                     Datenbank.create_asset_table()
                     Datenbank.add_asset(
                         asset_name,
@@ -314,9 +203,9 @@ class KIExpertInterface:
                         profession,
                         st.session_state.get("email", "expert@demo.de")
                     )
-                    st.success(f"Modell '{model_id}' erfolgreich als Typ '{asset_type}' hinzugefügt.")
+                    st.success(f"Model '{model_id}' successfully added as type '{asset_type}'.")
                 except Exception as e:
-                    st.error(f"Fehler beim Speichern des Modells: {e}")
+                    st.error(f"Error saving the model: {e}")
 
     def delete_asset(self):
         st.title("Delete Asset")
@@ -330,6 +219,122 @@ class KIExpertInterface:
         st.success("Logged out successfully!")
         st.rerun()
 
+    def run_ner_model(self, input_value, hf_path, name, output_type):
+        with st.spinner("Loading and checking NER model..."):
+            try:
+                ner_pipeline = pipeline(
+                    "ner",
+                    model=hf_path,
+                    aggregation_strategy="simple",
+                    device=-1  
+                )
 
-if __name__ == "__main__":
-    KIExpertInterface()
+                ner_pipeline("Test run")
+                
+                try:
+                    result = ner_pipeline(input_value)
+                    st.success("Result:")
+                    st.json(result)
+                    
+                    if output_type == "PDF":
+                        self.generate_ner_pdf(result, name)
+                        
+                except Exception as e:
+                    st.error(f"Error calling the model: {e}")
+            except Exception as preload_error:
+                st.error("Model could not be loaded.")
+                st.code(str(preload_error))
+
+    def run_llm_model(self, input_value, model_path, name, output_type, timeout=60):
+        with st.spinner("Processing LLM request..."):
+            try:
+                result = self.ollama_verbindung.query_dynamic(input_value, model_path, timeout)
+                st.success("Result:")
+                
+                if isinstance(result, str):
+                    st.write(result)
+                else:
+                    st.json(result)
+                
+                if output_type == "PDF":
+                    self.generate_llm_pdf(result, name, input_value)
+                elif output_type == "HTML":
+                    self.display_html_output(result, name)
+                    
+            except Exception as e:
+                st.error(f"Error with the request: {e}")
+
+    def generate_ner_pdf(self, result, name):
+        pdf = FPDF()
+        pdf.add_page()
+        pdf.set_font("Arial", size=12)
+        pdf.cell(200, 10, text=f"NER Results for {name}", ln=True, align="C")
+        pdf.ln(10)
+        
+        for item in result:
+            word = str(item.get('word', '')).encode('latin-1', 'replace').decode('latin-1')
+            entity = str(item.get('entity_group', '')).encode('latin-1', 'replace').decode('latin-1')
+            score = round(item.get('score', 0), 2)
+            
+            line = f"{word} -> {entity} (Score: {score})"
+            pdf.cell(200, 10, text=line, ln=True)
+
+        pdf_buffer = io.BytesIO()
+        pdf_output = pdf.output(dest='S')
+        if isinstance(pdf_output, str):
+            pdf_buffer.write(pdf_output.encode('latin-1'))
+        else:
+            pdf_buffer.write(pdf_output)
+        pdf_buffer.seek(0)
+
+        st.download_button(
+            label="Download PDF",
+            data=pdf_buffer.getvalue(),
+            file_name=f"ner_result_{name}.pdf",
+            mime="application/pdf"
+        )
+
+    def generate_llm_pdf(self, result, name, prompt):
+        pdf = FPDF()
+        pdf.add_page()
+        pdf.set_font("Arial", size=12)
+        pdf.cell(200, 10, text=f"LLM Results for {name}", ln=True, align="C")
+        pdf.ln(5)
+        pdf.cell(200, 10, text="Input:", ln=True)
+        pdf.multi_cell(0, 10, text=prompt[:500] + ("..." if len(prompt) > 500 else ""))
+        pdf.ln(5)
+        pdf.cell(200, 10, text="Response:", ln=True)
+        
+        if isinstance(result, str):
+            result_text = result
+        else:
+            result_text = str(result)
+        
+        pdf.multi_cell(0, 10, text=result_text[:2000] + ("..." if len(result_text) > 2000 else ""))
+        
+        pdf_buffer = io.BytesIO()
+        pdf_output = pdf.output(dest='S')
+        if isinstance(pdf_output, str):
+            pdf_buffer.write(pdf_output.encode('latin-1'))
+        else:
+            pdf_buffer.write(pdf_output)
+        pdf_buffer.seek(0)
+
+        st.download_button(
+            label="Download PDF",
+            data=pdf_buffer.getvalue(),
+            file_name=f"llm_result_{name}.pdf",
+            mime="application/pdf"
+        )
+        
+    def display_html_output(self, result, name):
+        if isinstance(result, str):
+            html_content = f"""<div style="background-color: #f5f5f5; padding: 15px; border-radius: 5px;">
+                <h3>Result from {name}</h3>
+                <pre style="white-space: pre-wrap;">{result}</pre>
+            </div>"""
+            st.markdown(html_content, unsafe_allow_html=True)
+        else:
+            st.json(result)
+
+KIExpertInterface()

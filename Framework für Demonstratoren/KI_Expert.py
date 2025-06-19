@@ -9,7 +9,7 @@ from OllamaVerbindung import OllamaVerbindung
 
 class KIExpertInterface:
 
-    def _init_(self):
+    def __init__(self):
         self.hf_api = HfApi()
         self.ollama_verbindung = OllamaVerbindung()
         self.set_style()
@@ -401,4 +401,5 @@ class KIExpertInterface:
             except Exception:
                 st.write(result)
 
-KIExpertInterface()
+if __name__ == "__main__":
+    interface = KIExpertInterface()

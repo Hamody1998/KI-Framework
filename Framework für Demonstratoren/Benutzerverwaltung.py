@@ -154,9 +154,64 @@ class AdminDashboard:
 
         st.sidebar.markdown("""<hr style="margin:10px 0;">""", unsafe_allow_html=True)
         
-        # Logout-Button ohne zusätzlichen Stil
-        if st.sidebar.button("Logout", key="logout"):
-            st.session_state.clear()
+        # Logout-Button mit besserem Stil
+        st.sidebar.markdown(
+            """
+            <style>
+            .sidebar-logout-btn {
+                background-color: #e63946 !important;
+                color: white !important;
+                font-weight: bold !important;
+                border: none !important;
+                border-radius: 15px !important;
+                padding: 10px !important;
+                width: 100% !important;
+                transition: all 0.3s ease !important;
+                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2) !important;
+                text-align: center !important;
+                margin-top: 10px !important;
+            }
+            .sidebar-logout-btn:hover {
+                background-color: #d00000 !important;
+                transform: translateY(-2px) !important;
+                box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4) !important;
+            }
+            </style>
+            """,
+            unsafe_allow_html=True
+        )
+        
+        if st.sidebar.button("Logout", key="logout", type="primary"):
+            self.logout()
+            
+    def logout(self):
+        # Zeige eine schöne Logout-Seite an
+        col1, col2, col3 = st.columns([1, 2, 1])
+        with col2:
+            st.markdown(
+                """
+                <div style="text-align: center; padding: 30px; background-color: #f8f9fa; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                    <h1 style="color: #2d6a4f;">Logout erfolgreich</h1>
+                    <p style="font-size: 18px; margin: 20px 0;">Sie wurden erfolgreich abgemeldet.</p>
+                    <div style="width: 60px; height: 60px; margin: 20px auto; background-color: #52b788; border-radius: 50%; display: flex; justify-content: center; align-items: center;">
+                        <span style="color: white; font-size: 30px;">✓</span>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+        
+        # Zurück zur Login-Seite
+        import time
+        with st.spinner("Sie werden zur Anmeldeseite weitergeleitet..."):
+            time.sleep(1)
+            # Alle Session-Variablen löschen, außer "Page"
+            for key in list(st.session_state.keys()):
+                if key != "Page":
+                    del st.session_state[key]
+            
+            # Zur Login-Seite zurückkehren
+            st.session_state["Page"] = "Login"
             st.rerun()
 
     def add_user_form(self):

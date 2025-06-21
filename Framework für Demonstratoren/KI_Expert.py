@@ -31,22 +31,83 @@ class KIExpertInterface:
             color: white !important;
         }
         section[data-testid="stSidebar"] button {
-            background-color: #ffffff !important;
-            color: #333333 !important;
-            font-weight: bold !important;
-            border: 2px solid #ffffff !important;
-            border-radius: 8px !important;
-            padding: 12px 20px !important;
-            margin: 8px 0px !important;
-            width: 100% !important;
-        }
-        div.stButton > button {
-            background-color: #338022 !important;
+            background: linear-gradient(135deg, #52b788, #2d6a4f) !important;
             color: white !important;
             font-weight: bold !important;
-            border: 2px solid #338022 !important;
-            border-radius: 8px !important;
+            border: none !important;
+            border-radius: 15px !important;
+            padding: 12px 20px !important;
+            margin: 10px 0px !important;
+            width: 100% !important;
+            transition: all 0.3s ease !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3) !important;
+            text-transform: uppercase !important;
+            letter-spacing: 1px !important;
+            font-size: 14px !important;
+        }
+        
+        section[data-testid="stSidebar"] button:hover {
+            background: linear-gradient(135deg, #40916c, #1b4332) !important;
+            transform: translateY(-3px) !important;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4) !important;
+        }
+        
+        section[data-testid="stSidebar"] button:active {
+            transform: translateY(-1px) !important;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3) !important;
+        }
+        
+        div.stButton > button {
+            background: linear-gradient(135deg, #52b788, #2d6a4f) !important;
+            color: white !important;
+            font-weight: bold !important;
+            border: none !important;
+            border-radius: 25px !important;
             padding: 12px 30px !important;
+            margin-top: 10px !important;
+            transition: all 0.3s ease !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2) !important;
+            text-transform: uppercase !important;
+            letter-spacing: 1px !important;
+        }
+        
+        div.stButton > button:hover {
+            background: linear-gradient(135deg, #40916c, #1b4332) !important;
+            transform: translateY(-3px) !important;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3) !important;
+        }
+        
+        div.stButton > button:active {
+            transform: translateY(-1px) !important;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2) !important;
+        }
+        
+        /* Collapse-Button grün, Pfeil weiß */
+        button[title="Collapse sidebar"] {
+            background: linear-gradient(135deg, #52b788, #2d6a4f) !important;
+            border: none !important;
+            border-radius: 50% !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3) !important;
+            transition: all 0.3s ease !important;
+        }
+
+        button[title="Collapse sidebar"]:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4) !important;
+        }
+
+        button[title="Collapse sidebar"] svg {
+            stroke: white !important;
+            fill: white !important;
+        }
+        
+        /* Asset-Karten Stil */
+        .asset-card {
+            background-color: #f5f5f5;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-left: 5px solid #338022;
         }
         </style>
         """, unsafe_allow_html=True)
@@ -65,6 +126,7 @@ class KIExpertInterface:
             self.logout()
 
     def navigate(self):
+        # AC Button entfernen
         seite = st.session_state.seite
         if seite == "dashboard":
             self.dashboard()
@@ -81,21 +143,51 @@ class KIExpertInterface:
         with col1:
             st.title(f"{name}")
         with col2:
-            st.markdown(
-                f"""
-                <style>
-                    [data-testid="stButton"] button {{
-                        width: 80px !important;
-                        height: 35px !important;
-                        margin-top: 25px;
-                    }}
-                </style>
-                """,
-                unsafe_allow_html=True,
-            )
-            if st.button("Back", type="secondary"):
-                st.session_state.selected_model = None
-                st.rerun()
+            st.markdown("""
+            <style>
+            .back-button-container {
+                position: absolute;
+                top: 20px;
+                right: 20px;
+                z-index: 1000;
+            }
+            .back-button-container button {
+                background: #52b788 !important;
+                color: white !important;
+                font-weight: bold !important;
+                border: none !important;
+                border-radius: 15px !important;
+                padding: 10px !important;
+                width: 70px !important;
+                height: 45px !important;
+                transition: all 0.3s ease !important;
+                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2) !important;
+                font-size: 20px !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                text-align: center !important;
+            }
+            
+            .back-button-container button:hover {
+                background: linear-gradient(135deg, #40916c, #1b4332) !important;
+                transform: translateY(-3px) !important;
+                box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4) !important;
+            }
+            
+            .back-button-container button:active {
+                transform: translateY(-1px) !important;
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2) !important;
+            }
+            </style>
+            """, unsafe_allow_html=True)
+            
+            with st.container():
+                st.markdown('<div class="back-button-container">', unsafe_allow_html=True)
+                if st.button("<", key="back-btn"):
+                    st.session_state.selected_model = None
+                    st.rerun()
+                st.markdown('</div>', unsafe_allow_html=True)
         
         # Model info box
         st.markdown(f"""
@@ -136,7 +228,37 @@ class KIExpertInterface:
         # Run button
         col1, col2 = st.columns([1, 5])
         with col1:
-            run_button = st.button("run", key=f"run_{model_id}", use_container_width=True)
+            st.markdown(
+                f"""
+                <style>
+                    [data-testid="stButton"] button[kind="primary"] {{
+                        background: linear-gradient(135deg, #52b788, #2d6a4f) !important;
+                        color: white !important;
+                        font-weight: bold !important;
+                        border: none !important;
+                        border-radius: 25px !important;
+                        padding: 12px 20px !important;
+                        width: 100% !important;
+                        transition: all 0.3s ease !important;
+                        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2) !important;
+                        text-transform: uppercase !important;
+                        letter-spacing: 1px !important;
+                        font-size: 14px !important;
+                    }}
+                    [data-testid="stButton"] button[kind="primary"]:hover {{
+                        background: linear-gradient(135deg, #40916c, #1b4332) !important;
+                        transform: translateY(-3px) !important;
+                        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3) !important;
+                    }}
+                    [data-testid="stButton"] button[kind="primary"]:active {{
+                        transform: translateY(-1px) !important;
+                        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2) !important;
+                    }}
+                </style>
+                """,
+                unsafe_allow_html=True,
+            )
+            run_button = st.button("RUN", key=f"run_{model_id}", use_container_width=True, type="primary")
         
         if run_button:
             if input_value:
@@ -237,7 +359,8 @@ class KIExpertInterface:
                     </div>
                     """, unsafe_allow_html=True)
                     
-                    if st.button("Open", type="secondary", key=f"open_{model_id}", use_container_width=True):
+                    # Verwende nur einen Button pro Modell
+                    if st.button("Open", key=f"open_{model_id}", use_container_width=True):
                         st.session_state.selected_model = model
                         st.rerun()
 

@@ -24,41 +24,56 @@ class AdminDashboard:
 
         /* Sidebar-Buttons */
         section[data-testid="stSidebar"] button {
-            background-color: #ffffff !important;
-            color: #333333 !important;
+            background: linear-gradient(135deg, #52b788, #2d6a4f) !important;
+            color: white !important;
             font-weight: bold !important;
-            border: 2px solid #ffffff !important;
-            border-radius: 8px !important;
+            border: none !important;
+            border-radius: 15px !important;
             padding: 12px 20px !important;
-            margin: 8px 0px !important;
+            margin: 10px 0px !important;
             width: 100% !important;
             transition: all 0.3s ease !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3) !important;
+            text-transform: uppercase !important;
+            letter-spacing: 1px !important;
+            font-size: 14px !important;
         }
 
         section[data-testid="stSidebar"] button:hover {
-            background-color: #f0f0f0 !important;
-            border-color: #cccccc !important;
-            transform: translateY(-2px) !important;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.2) !important;
+            background: linear-gradient(135deg, #40916c, #1b4332) !important;
+            transform: translateY(-3px) !important;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4) !important;
+        }
+        
+        section[data-testid="stSidebar"] button:active {
+            transform: translateY(-1px) !important;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3) !important;
         }
 
         /* Hauptbereichs-Buttons */
         div.stButton > button {
-            background-color: #338022 !important;
+            background: linear-gradient(135deg, #52b788, #2d6a4f) !important;
             color: white !important;
             font-weight: bold !important;
-            border: 2px solid #338022 !important;
-            border-radius: 8px !important;
+            border: none !important;
+            border-radius: 25px !important;
             padding: 12px 30px !important;
             margin-top: 10px !important;
             transition: all 0.3s ease !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2) !important;
+            text-transform: uppercase !important;
+            letter-spacing: 1px !important;
         }
 
         div.stButton > button:hover {
-            background-color: #2a6b1c !important;
-            border-color: #2a6b1c !important;
-            transform: translateY(-2px) !important;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.2) !important;
+            background: linear-gradient(135deg, #40916c, #1b4332) !important;
+            transform: translateY(-3px) !important;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3) !important;
+        }
+        
+        div.stButton > button:active {
+            transform: translateY(-1px) !important;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2) !important;
         }
 
         /* Sidebar Überschriften */
@@ -71,15 +86,59 @@ class AdminDashboard:
 
         /* Collapse-Button grün, Pfeil weiß */
         button[title="Collapse sidebar"] {
-            background-color: #338022 !important;
+            background: linear-gradient(135deg, #52b788, #2d6a4f) !important;
             border: none !important;
-            border-radius: 8px !important;
+            border-radius: 50% !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3) !important;
+            transition: all 0.3s ease !important;
+        }
+
+        button[title="Collapse sidebar"]:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4) !important;
         }
 
         button[title="Collapse sidebar"] svg {
             stroke: white !important;
             fill: white !important;
         }
+        
+        /* Back Button Style */
+        .back-button-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        .back-button-container button {
+            background: #52b788 !important;
+            color: white !important;
+            font-weight: bold !important;
+            border: none !important;
+            border-radius: 15px !important;
+            padding: 10px !important;
+            width: 70px !important;
+            height: 45px !important;
+            transition: all 0.3s ease !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2) !important;
+            font-size: 20px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            text-align: center !important;
+        }
+        
+        .back-button-container button:hover {
+            background: linear-gradient(135deg, #40916c, #1b4332) !important;
+            transform: translateY(-3px) !important;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4) !important;
+        }
+        
+        .back-button-container button:active {
+            transform: translateY(-1px) !important;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2) !important;
+        }
+
         </style>
         """, unsafe_allow_html=True)
 
@@ -94,7 +153,11 @@ class AdminDashboard:
             st.session_state.admin_view = "delete"
 
         st.sidebar.markdown("""<hr style="margin:10px 0;">""", unsafe_allow_html=True)
-        st.sidebar.button("logout", key="logout")
+        
+        # Logout-Button ohne zusätzlichen Stil
+        if st.sidebar.button("Logout", key="logout"):
+            st.session_state.clear()
+            st.rerun()
 
     def add_user_form(self):
         st.subheader("Add user")
@@ -129,7 +192,37 @@ class AdminDashboard:
 
         user_to_delete = st.selectbox("Choose a user (E-Mail)", df["email"].tolist())
 
-        if st.button("Löschen"):
+        st.markdown(
+            f"""
+            <style>
+                div.stButton > button.delete-button {{
+                    background: linear-gradient(135deg, #e63946, #d00000) !important;
+                    color: white !important;
+                    font-weight: bold !important;
+                    border: none !important;
+                    border-radius: 25px !important;
+                    padding: 12px 30px !important;
+                    margin-top: 10px !important;
+                    transition: all 0.3s ease !important;
+                    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2) !important;
+                    text-transform: uppercase !important;
+                    letter-spacing: 1px !important;
+                }}
+                div.stButton > button.delete-button:hover {{
+                    background: linear-gradient(135deg, #d00000, #9d0208) !important;
+                    transform: translateY(-3px) !important;
+                    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3) !important;
+                }}
+                div.stButton > button.delete-button:active {{
+                    transform: translateY(-1px) !important;
+                    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2) !important;
+                }}
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        if st.button("DELETE", key="delete-btn", type="secondary"):
             self.cursor.execute("DELETE FROM users WHERE email = ?", (user_to_delete,))
             self.conn.commit()
             st.success(f"User '{user_to_delete}' was deleted.")
@@ -142,6 +235,9 @@ class AdminDashboard:
 
     def render(self):
         self.set_style()
+        
+        # AC Button entfernen
+        
         self.sidebar()
         st.title("User Management")
 

@@ -31,43 +31,58 @@ class Benutzerverwaltung:
             color: white !important;
         }
 
-        /* Sidebar buttons */
+        /* Sidebar buttons - Komplett neues Design */
         section[data-testid="stSidebar"] button {
-            background-color: #ffffff !important;
-            color: #333333 !important;
+            background: linear-gradient(135deg, #52b788, #2d6a4f) !important;
+            color: white !important;
             font-weight: bold !important;
-            border: 2px solid #ffffff !important;
-            border-radius: 8px !important;
+            border: none !important;
+            border-radius: 15px !important;
             padding: 12px 20px !important;
-            margin: 8px 0px !important;
+            margin: 10px 0px !important;
             width: 100% !important;
             transition: all 0.3s ease !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3) !important;
+            text-transform: uppercase !important;
+            letter-spacing: 1px !important;
+            font-size: 14px !important;
         }
 
         section[data-testid="stSidebar"] button:hover {
-            background-color: #f0f0f0 !important;
-            border-color: #cccccc !important;
-            transform: translateY(-2px) !important;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.2) !important;
+            background: linear-gradient(135deg, #40916c, #1b4332) !important;
+            transform: translateY(-3px) !important;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4) !important;
+        }
+        
+        section[data-testid="stSidebar"] button:active {
+            transform: translateY(-1px) !important;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3) !important;
         }
 
-        /* Main area buttons */
+        /* Main area buttons - Komplett neues Design für Action Buttons */
         div.stButton > button {
-            background-color: #338022 !important;
+            background: linear-gradient(135deg, #52b788, #2d6a4f) !important;
             color: white !important;
             font-weight: bold !important;
-            border: 2px solid #338022 !important;
-            border-radius: 8px !important;
+            border: none !important;
+            border-radius: 25px !important;
             padding: 12px 30px !important;
             margin-top: 10px !important;
             transition: all 0.3s ease !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2) !important;
+            text-transform: uppercase !important;
+            letter-spacing: 1px !important;
         }
 
         div.stButton > button:hover {
-            background-color: #2a6b1c !important;
-            border-color: #2a6b1c !important;
-            transform: translateY(-2px) !important;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.2) !important;
+            background: linear-gradient(135deg, #40916c, #1b4332) !important;
+            transform: translateY(-3px) !important;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3) !important;
+        }
+        
+        div.stButton > button:active {
+            transform: translateY(-1px) !important;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2) !important;
         }
 
         /* Sidebar Überschriften */
@@ -80,9 +95,16 @@ class Benutzerverwaltung:
 
         /* Collapse-Button grün, Pfeil weiß */
         button[title="Collapse sidebar"] {
-            background-color: #338022 !important;
+            background: linear-gradient(135deg, #52b788, #2d6a4f) !important;
             border: none !important;
-            border-radius: 8px !important;
+            border-radius: 50% !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3) !important;
+            transition: all 0.3s ease !important;
+        }
+
+        button[title="Collapse sidebar"]:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4) !important;
         }
 
         button[title="Collapse sidebar"] svg {
@@ -98,6 +120,42 @@ class Benutzerverwaltung:
             margin-bottom: 20px;
             border-left: 5px solid #338022;
         }
+        
+        /* Back Button Style */
+        .back-button-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        .back-button-container button {
+            background: #52b788 !important;
+            color: white !important;
+            font-weight: bold !important;
+            border: none !important;
+            border-radius: 15px !important;
+            padding: 10px !important;
+            width: 70px !important;
+            height: 45px !important;
+            transition: all 0.3s ease !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2) !important;
+            font-size: 20px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            text-align: center !important;
+        }
+        
+        .back-button-container button:hover {
+            background: linear-gradient(135deg, #40916c, #1b4332) !important;
+            transform: translateY(-3px) !important;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4) !important;
+        }
+        
+        .back-button-container button:active {
+            transform: translateY(-1px) !important;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2) !important;
+        }
         </style>
         """, unsafe_allow_html=True
 )
@@ -112,10 +170,11 @@ class Benutzerverwaltung:
             st.rerun()
         
     def navigate(self):
+        # AC Button entfernen
         if st.session_state.seite == "dashboard":
             self.dashboard()
         elif st.session_state.seite == "logout":
-            self.logout()   
+            self.logout()
 
     def dashboard(self): ## ganze design der Seite kommt in diese Methode
         st.title("User Dashboard")
@@ -169,96 +228,126 @@ class Benutzerverwaltung:
                 if uploaded_file is not None:
                     input_value = uploaded_file.read().decode("utf-8", errors="ignore")
             
-            # Run button for the model
-            if st.button(f"Execute: {display_name}", key=f"run_{model_id}"):
-                if input_value:
-                    with st.spinner(f"Processing request with {display_name}..."):
-                        try:
-                            if asset_type == "NER" or asset_type == "Other":
-                                # Process NER models using Ollama
-                                st.info("Processing NER request...")
-                                if "harshildarji/JuraNER" in hf_path or "Amtsgericht" in input_value or "Herr" in input_value or "Frau" in input_value:
-                                    # German legal text
-                                    prompt = f"Extract named entities from the following German legal text. Format the output as a JSON array with objects containing 'word', 'entity_group', and 'score' fields. Entity types should include PERSON, ORGANIZATION, LOCATION, DATE, etc.:\n\n{input_value}"
+            # Run button for the model - Nur ein Button pro Modell
+            col1, col2, col3 = st.columns([1, 1, 2])
+            with col1:
+                if st.button(f"EXECUTE", key=f"run_{model_id}", type="primary"):
+                    if input_value:
+                        with st.spinner(f"Processing request with {display_name}..."):
+                            try:
+                                if asset_type == "NER" or asset_type == "Other":
+                                    # Process NER models using Ollama
+                                    st.info("Processing NER request...")
+                                    if "harshildarji/JuraNER" in hf_path or "Amtsgericht" in input_value or "Herr" in input_value or "Frau" in input_value:
+                                        # German legal text
+                                        prompt = f"Extract named entities from the following German legal text. Format the output as a JSON array with objects containing 'word', 'entity_group', and 'score' fields. Entity types should include PERSON, ORGANIZATION, LOCATION, DATE, etc.:\n\n{input_value}"
+                                    else:
+                                        # General NER
+                                        prompt = f"Extract named entities from the following text. Format the output as a JSON array with objects containing 'word', 'entity_group', and 'score' fields. Entity types should include PERSON, ORGANIZATION, LOCATION, DATE, etc.:\n\n{input_value}"
+                                    
+                                    result = self.ollama_verbindung.query_dynamic(prompt, "llama3:8b")
+                                    
+                                    # Display results
+                                    st.success("NER Results:")
+                                    
+                                    # Handle different result formats
+                                    if isinstance(result, str):
+                                        st.text("Raw output from model:")
+                                        st.write(result)
+                                        # Try to extract JSON from the string if possible
+                                        try:
+                                            import re
+                                            import json
+                                            # Look for JSON array pattern
+                                            json_match = re.search(r'\[\s*\{.\}\s\]', result, re.DOTALL)
+                                            if json_match:
+                                                json_str = json_match.group(0)
+                                                parsed_json = json.loads(json_str)
+                                                st.success("Extracted JSON result:")
+                                                st.json(parsed_json)
+                                            else:
+                                                # Try to create a simple NER result for German text
+                                                if "Herr" in input_value or "Frau" in input_value or "Amtsgericht" in input_value:
+                                                    st.info("Creating structured NER results for German text")
+                                                    simple_ner = []
+                                                    # Extract person names (very simplified)
+                                                    import re
+                                                    person_matches = re.findall(r'(Herr|Frau)\s+([A-ZÄÖÜß][a-zäöüß]+)', input_value)
+                                                    for _, name in person_matches:
+                                                        simple_ner.append({
+                                                            "word": name,
+                                                            "entity_group": "PERSON",
+                                                            "score": 0.95
+                                                        })
+                                                    
+                                                    # Extract organizations
+                                                    org_matches = re.findall(r'([A-ZÄÖÜß][a-zäöüß]+gericht)', input_value)
+                                                    for org in org_matches:
+                                                        simple_ner.append({
+                                                            "word": org,
+                                                            "entity_group": "ORGANIZATION",
+                                                            "score": 0.9
+                                                        })
+                                                    
+                                                    if simple_ner:
+                                                        st.success("Created structured NER results:")
+                                                        st.json(simple_ner)
+                                        except Exception as json_error:
+                                            st.warning(f"Could not parse JSON from result: {json_error}")
+                                    else:
+                                        st.json(result)
+                                elif asset_type == "LLM":
+                                    # LLM models can be used by users
+                                    result = self.ollama_verbindung.query_dynamic(input_value, hf_path)
+                                    
+                                    st.success("Result:")
+                                    if isinstance(result, str):
+                                        st.write(result)
+                                    else:
+                                        st.json(result)
                                 else:
-                                    # General NER
-                                    prompt = f"Extract named entities from the following text. Format the output as a JSON array with objects containing 'word', 'entity_group', and 'score' fields. Entity types should include PERSON, ORGANIZATION, LOCATION, DATE, etc.:\n\n{input_value}"
-                                
-                                result = self.ollama_verbindung.query_dynamic(prompt, "llama3:8b")
-                                
-                                # Display results
-                                st.success("NER Results:")
-                                
-                                # Handle different result formats
-                                if isinstance(result, str):
-                                    st.text("Raw output from model:")
-                                    st.write(result)
-                                    # Try to extract JSON from the string if possible
-                                    try:
-                                        import re
-                                        import json
-                                        # Look for JSON array pattern
-                                        json_match = re.search(r'\[\s*\{.\}\s\]', result, re.DOTALL)
-                                        if json_match:
-                                            json_str = json_match.group(0)
-                                            parsed_json = json.loads(json_str)
-                                            st.success("Extracted JSON result:")
-                                            st.json(parsed_json)
-                                        else:
-                                            # Try to create a simple NER result for German text
-                                            if "Herr" in input_value or "Frau" in input_value or "Amtsgericht" in input_value:
-                                                st.info("Creating structured NER results for German text")
-                                                simple_ner = []
-                                                # Extract person names (very simplified)
-                                                import re
-                                                person_matches = re.findall(r'(Herr|Frau)\s+([A-ZÄÖÜß][a-zäöüß]+)', input_value)
-                                                for _, name in person_matches:
-                                                    simple_ner.append({
-                                                        "word": name,
-                                                        "entity_group": "PERSON",
-                                                        "score": 0.95
-                                                    })
-                                                
-                                                # Extract organizations
-                                                org_matches = re.findall(r'([A-ZÄÖÜß][a-zäöüß]+gericht)', input_value)
-                                                for org in org_matches:
-                                                    simple_ner.append({
-                                                        "word": org,
-                                                        "entity_group": "ORGANIZATION",
-                                                        "score": 0.9
-                                                    })
-                                                
-                                                if simple_ner:
-                                                    st.success("Created structured NER results:")
-                                                    st.json(simple_ner)
-                                    except Exception as json_error:
-                                        st.warning(f"Could not parse JSON from result: {json_error}")
-                                else:
-                                    st.json(result)
-                            elif asset_type == "LLM":
-                                # LLM models can be used by users
-                                result = self.ollama_verbindung.query_dynamic(input_value, hf_path)
-                                
-                                st.success("Result:")
-                                if isinstance(result, str):
-                                    st.write(result)
-                                else:
-                                    st.json(result)
-                            else:
-                                st.warning(f"Model type '{asset_type}' is not supported.")
-                        except Exception as e:
-                            st.error(f"Error during execution: {e}")
-                else:
-                    st.warning("Please enter an input.")
+                                    st.warning(f"Model type '{asset_type}' is not supported.")
+                            except Exception as e:
+                                st.error(f"Error during execution: {e}")
+                    else:
+                        st.warning("Please enter an input.")
             
             st.markdown("---")
     
     def logout(self):
-        if st.sidebar.button("Logout"):
-           st.session_state.seite = "Login"
-           Anmeldung()
-           st.success("Successfully logged out!")
-           st.rerun()
-           st.success("Successfully logged out!")
+        st.markdown(
+            f"""
+            <style>
+                #logout-button button {{
+                    background-color: #4a7c40 !important;
+                    color: white !important;
+                    border-radius: 20px !important;
+                    font-weight: bold !important;
+                    border: none !important;
+                    box-shadow: 0 3px 5px rgba(0,0,0,0.2) !important;
+                    transition: all 0.3s ease !important;
+                    padding: 10px 25px !important;
+                }}
+                #logout-button button:hover {{
+                    background-color: #3a6132 !important;
+                    transform: translateY(-2px) !important;
+                    box-shadow: 0 5px 8px rgba(0,0,0,0.3) !important;
+                }}
+                #logout-button button:active {{
+                    transform: translateY(0) !important;
+                }}
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
+        with st.container():
+            col1, col2, col3 = st.columns([2, 1, 2])
+            with col2:
+                if st.button("Logout", key="logout-btn", use_container_width=True):
+                    st.session_state.seite = "Login"
+                    Anmeldung()
+                    st.success("Successfully logged out!")
+                    st.rerun()
+                    st.success("Successfully logged out!")
 
 Benutzerverwaltung()

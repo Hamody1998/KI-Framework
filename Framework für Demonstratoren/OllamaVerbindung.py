@@ -1,4 +1,5 @@
 import requests
+import re
 
 class OllamaVerbindung:
 
@@ -23,40 +24,63 @@ class OllamaVerbindung:
         else:
             try:
                 if any(large_model in model_path for large_model in self.large_models):
-                    print(f"Warnung: {model_path} ist ein großes Modell und kann länger dauern (Timeout: {timeout}s)")
+                    print(f"Warning: {model_path} is a large model and may take longer (Timeout: {timeout}s)")
                 
-                return self._query_ollama(prompt, model_path, timeout)
+                response = self._query_ollama(prompt, model_path, timeout)
+                # Entferne Denkprozess aus der Antwort
+                response = self._remove_thinking(response)
+                return response
             except Exception as e:
-                error_msg = f"[Fehler mit Modell {model_path}]: {e}"
+                error_msg = f"[Error with model {model_path}]: {e}"
                 
                 if any(large_model in model_path for large_model in self.large_models):
                     try:
-                        fallback_msg = f"\n\nGroßes Modell {model_path} hat nicht geantwortet. Versuche Fallback auf kleineres Modell {self.default_model}..."
+                        fallback_msg = f"\n\nLarge model {model_path} did not respond. Trying fallback to smaller model {self.default_model}..."
                         result = self._query_ollama(prompt, self.default_model, self.default_timeout)
+                        result = self._remove_thinking(result)
                         return f"{fallback_msg}\n\n{result}"
                     except Exception as fallback_e:
-                        return f"{error_msg}\nAuch Fallback fehlgeschlagen: {fallback_e}"
+                        return f"{error_msg}\nFallback failed: {fallback_e}"
                 elif model_path == "llama3:8b":
                     try:
-                        fallback_msg = f"\n\nVersuche Fallback auf kleineres Modell {self.default_model}..."
+                        fallback_msg = f"\n\nTrying fallback to smaller model {self.default_model}..."
                         result = self._query_ollama(prompt, self.default_model, self.default_timeout)
+                        result = self._remove_thinking(result)
                         return f"{fallback_msg}\n\n{result}"
                     except Exception as fallback_e:
-                        return f"{error_msg}\nAuch Fallback fehlgeschlagen: {fallback_e}"
+                        return f"{error_msg}\nFallback failed: {fallback_e}"
                 return error_msg
 
     def _query_ollama(self, prompt: str, model: str, timeout: int = 60):
         payload = {
             "model": model,
             "prompt": prompt,
-            "stream": False
+            "stream": False,
+            "options": {
+                "hide_thinking": True
+            }
         }
         try:
             response = requests.post(self.ollama_url, json=payload, timeout=timeout, verify=False)
             response.raise_for_status()
             return response.json().get("response", "")
         except Exception as e:
-            raise Exception(f"Ollama-Fehler: {e}")
+            raise Exception(f"Ollama error: {e}")
+
+    def _remove_thinking(self, text):
+        # Entferne Text zwischen <think> und </think> Tags
+        pattern = r'<think>.*?</think>'
+        cleaned_text = re.sub(pattern, '', text, flags=re.DOTALL)
+        
+        # Entferne LaTeX-ähnliche Formatierungsbefehle wie \boxed{...}
+        latex_pattern = r'\\boxed\{[^}]*\}'
+        cleaned_text = re.sub(latex_pattern, '', cleaned_text)
+        
+        # Entferne weitere LaTeX-Befehle, die mit \ beginnen
+        other_latex_pattern = r'\\[a-zA-Z]+(\{[^}]*\})?'
+        cleaned_text = re.sub(other_latex_pattern, '', cleaned_text)
+        
+        return cleaned_text.strip()
 
     def _query_huggingface(self, prompt: str, model_url: str, timeout: int = 60):
         payload = {"inputs": prompt}
@@ -65,7 +89,7 @@ class OllamaVerbindung:
             response.raise_for_status()
             return response.json()
         except Exception as e:
-            return f"[HF-Fehler]: {e}"
+            return f"[HF error]: {e}"
 
     def get_ollama_models(self):
         try:
@@ -76,5 +100,5 @@ class OllamaVerbindung:
             other_models = [m for m in models if m not in small_models]
             return small_models + other_models
         except Exception as e:
-            return [f"[Fehler beim Laden der Ollama-Modelle: {e}]"]
+            return [f"[Error loading Ollama models: {e}]"]
             

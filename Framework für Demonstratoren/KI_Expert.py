@@ -279,9 +279,9 @@ class KIExpertInterface:
             <p><strong>Task:</strong> {asset_type}</p>
             <p><strong>Input:</strong> {input_type}</p>
             <p><strong>Output:</strong> {output_type}</p>
-            <p><strong>Fachgebiet:</strong> {profession or 'Nicht angegeben'}</p>
-            <p><strong>Beschreibung:</strong> {description or 'Keine Beschreibung verfügbar'}</p>
-        </div>
+            <p><strong>Field:</strong> {profession or 'Unattended'}</p>
+            <p><strong>Description:</strong> {description or 'No description available'}</p>
+            </div>
         """, unsafe_allow_html=True)
 
         # Input section
@@ -584,7 +584,7 @@ class KIExpertInterface:
                     submitted = st.form_submit_button("Save Changes")
                     
                     if submitted:
-                        st.info("Form wurde abgeschickt - Verarbeitung beginnt...")
+                        st.info("Form submitted - processing begins...")
                         
                         try:
                             # Hugging Face Modelltyp automatisch erkennen, falls gewünscht
@@ -611,14 +611,14 @@ class KIExpertInterface:
                                     st.error(f"Hugging Face model not found or access denied: {e}")
                             
                             # Debug-Informationen zur Überprüfung der Formulardaten
-                            st.info(f"Formular-Werte vor der Verarbeitung:")
+                            st.info(f"Form values before processing:")
                             st.info(f"Asset-Name: '{asset_name}' -> '{new_asset_name}'")
                             st.info(f"HF-Pfad: '{hf_path}' -> '{new_hf_path}'")
                             st.info(f"Asset-Typ: '{asset_type}' -> '{new_asset_type}'")
                             st.info(f"Input-Typ: '{input_type}' -> '{new_input_type}'")
                             st.info(f"Output-Typ: '{output_type}' -> '{new_output_type}'")
                             st.info(f"Profession: '{profession}' -> '{new_profession}'")
-                            st.info(f"Beschreibung: '{description}' -> '{new_description}'")
+                            st.info(f"Description: '{description}' -> '{new_description}'")
                             
                             # Asset aktualisieren
                             # Falls der Asset-Name geändert wurde, muss das alte Asset gelöscht und ein neues erstellt werden
@@ -663,7 +663,7 @@ class KIExpertInterface:
                             else:
                                 # Vorhandenes Asset aktualisieren
                                 try:
-                                    st.info(f"Starte Update des Assets '{asset_name}'...")
+                                    st.info(f"Start update of the asset '{asset_name}'...")
                                     
                                     result = Datenbank.edit_asset_by_name(
                                         asset_name,
@@ -675,17 +675,17 @@ class KIExpertInterface:
                                         new_description
                                     )
                                     
-                                    st.info(f"Update abgeschlossen. Ergebnis: {result}")
+                                    st.info(f"Update completed. Result: {result}")
                                     
                                     # Nach dem Update das Asset aus der Datenbank neu laden und anzeigen
                                     updated_asset = Datenbank.get_asset_by_name(asset_name)
                                     if updated_asset:
-                                        st.info(f"Debug - Asset nach Update: {updated_asset}")
+                                        st.info(f"Debug - asset after update: {updated_asset}")
                                         st.success(f"Asset '{asset_name}' was successfully updated.")
                                         # Formular zurücksetzen, um neu zu laden
                                         st.rerun()
                                     else:
-                                        st.error(f"Debug - Asset nach Update nicht gefunden!")
+                                        st.error(f"Debug - asset not found after update!")
                                         st.error("Failed to update the asset. Please try again.")
                                 except Exception as edit_error:
                                     st.error(f"Error updating asset: {edit_error}")
@@ -727,8 +727,8 @@ class KIExpertInterface:
             st.markdown(
                 """
                 <div style="text-align: center; padding: 30px; background-color: #f8f9fa; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                    <h1 style="color: #2d6a4f;">Logout erfolgreich</h1>
-                    <p style="font-size: 18px; margin: 20px 0;">Sie wurden erfolgreich abgemeldet.</p>
+                    <h1 style="color: #2d6a4f;">Logout successful</h1>
+                    <p style="font-size: 18px; margin: 20px 0;">You have been logged out successfully.</p>
                     <div style="width: 60px; height: 60px; margin: 20px auto; background-color: #52b788; border-radius: 50%; display: flex; justify-content: center; align-items: center;">
                         <span style="color: white; font-size: 30px;">✓</span>
                     </div>
@@ -1124,12 +1124,12 @@ class KIExpertInterface:
             # HTML in Streamlit anzeigen (eine vereinfachte Version)
             preview_html = f"""
             <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; border-left: 5px solid #338022; margin: 10px 0;">
-                <h3 style="color: #338022; margin-top: 0;">Ergebnis von {name}</h3>
+                <h3 style="color: #338022; margin-top: 0;">Result of {name}</h3>
                 <div style="background-color: white; padding: 15px; border-radius: 5px; border: 1px solid #e0e0e0;">
                     <pre style="white-space: pre-wrap; font-family: 'Courier New', monospace; margin: 0;">{result if isinstance(result, str) else json.dumps(result, indent=2) if not isinstance(result, str) else str(result)}</pre>
                 </div>
                 <div style="text-align: right; margin-top: 10px; font-size: 0.8em; color: #666;">
-                    Generiert mit KI-Modell: {name}
+                    Generated with KI-Model: {name}
                 </div>
             </div>
             """

@@ -194,8 +194,8 @@ class AdminDashboard:
             st.markdown(
                 """
                 <div style="text-align: center; padding: 30px; background-color: #f8f9fa; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                    <h1 style="color: #2d6a4f;">Logout erfolgreich</h1>
-                    <p style="font-size: 18px; margin: 20px 0;">Sie wurden erfolgreich abgemeldet.</p>
+                    <h1 style="color: #2d6a4f;">Logout successful</h1>
+                    <p style="font-size: 18px; margin: 20px 0;">You have been logged out successfully.</p>
                     <div style="width: 60px; height: 60px; margin: 20px auto; background-color: #52b788; border-radius: 50%; display: flex; justify-content: center; align-items: center;">
                         <span style="color: white; font-size: 30px;">✓</span>
                     </div>
@@ -206,7 +206,7 @@ class AdminDashboard:
         
         # Zurück zur Login-Seite
         import time
-        with st.spinner("Sie werden zur Anmeldeseite weitergeleitet..."):
+        with st.spinner("You will be redirected to the login page..."):
             time.sleep(1)
             # Alle Session-Variablen löschen, außer "Page"
             for key in list(st.session_state.keys()):

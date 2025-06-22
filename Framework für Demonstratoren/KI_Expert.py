@@ -4,7 +4,6 @@ from fpdf import FPDF
 from huggingface_hub import HfApi
 from transformers.pipelines import pipeline
 import Datenbank
-from Anmeldung import Anmeldung
 from OllamaVerbindung import OllamaVerbindung
 import datetime
 import json
@@ -12,12 +11,17 @@ import tempfile
 import os
 import webbrowser
 import uuid
+from PIL import Image
 
 class KIExpertInterface:
 
-    def __init__(self):
+    def __init__(self, user_id, user_first_name, user_last_name):
         self.hf_api = HfApi()
         self.ollama_verbindung = OllamaVerbindung()
+        self.user_id = user_id
+        self.user_first_name = user_first_name
+        self.user_last_name = user_last_name
+        self.chat_verlauf = []
         self.set_style()
         self.sidebar()
         self.init_session()
@@ -115,10 +119,37 @@ class KIExpertInterface:
             margin-bottom: 20px;
             border-left: 5px solid #338022;
         }
+        
+        /* HTW-Logo in der Seitenleiste */
+        .sidebar-logo {
+            padding: 10px 0;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        /* Für saubere Trennung unter dem Logo */
+        .logo-divider {
+            border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+            margin: 15px 0;
+        }
         </style>
         """, unsafe_allow_html=True)
 
     def sidebar(self):
+        # HTW-Logo als Base64-String hinzufügen
+        htw_logo_base64 = "iVBORw0KGgoAAAANSUhEUgAAAOEAAADhCAMAAAAJbSJIAAAAgVBMVEX///8AAADw8PD8/PzX19eioqLLy8v5+fnd3d15eXnCwsLa2tqysrLo6Ojl5eXh4eFQUFBPT09JSUlxcXFsbGxMTEyEhIQzMzNTU1NOTk4vLy8XFxcpKSkMDAwICAgcHBx+fn5mZmZvb28+Pj4nJycTExMEBATg4OCfn59ISEgYGBh2dnaAgIBVj3WMAAAEKUlEQVR4nO2da3uiOhCGQyKExIImqFcUBUVsvb7/29xJSSg2A0my55xzzv3gPSfKkGR2U1NBEARBEEQBEEQBEEQBEEQBEEQBEH4a0I0Xl6gZXVeHyqf4/EwDqvRz+sP43g0wz7P60+lcI5HYwzTqH5f/g4fozOqPzS/h+PwmOqPzc/hM/QG9YflB/gMvZP6g/ID/Ey/qf5g/B4+Q29Uf8A/wt+oP6h/gS+wS1R/UP8Cn2G3qD6oP8DX2LXqDyA/hMewW1SfwGf4P6l/gf8Gj2G3qT+AP8M7qH+BP8A7qX+Bf8DXU/+g/gS+wY/p9B9Af4BvUW8/oP4AvsFvUP0B/gF9it6g/gD/Db1B/EH+C36D+AP8Af4f+oP4Gv8AfpD+AL7Bf2h/AH+C/pD+gL7BL1B/AF+i/pD+gL8GfpD+AL8EfpD+gL8Efqj+gP8Gvqj+gP8Efqj+gP8Efqj+gP8Efqj+gP8Efqj+gP8Efrj+gP8Efpz+gL8Efpz+gL8Efpz+gL8Efpz+gL8Efpz+gL8EfrL+gP8EfrL+gP8EfrL+gP8EfrL+gP8EfrL+gP8Ev319Qf4Jfrr6w/wS/TX1x/gl+ivrz/BL9FfX3+CX6K/vv4Av0R/ff0Bfo/+gv4A/0d/QX8A/0d/QX8A/0d/QX8A/0d/QX8A/5c+CfqD+Fv0p1B/UL+D36T6Q/1p+E2qP9Sfwfep/lB/F79H9Yf6x/ALVH+oP4cv0f2h/iR8g+oP9SfgLaj+UH8BX0f1h/p7+DqqP9SfwNVUf6g/htej+kP9PfyG6g/15/A9VH+ov4ivofpD/QkU9d+/v/8EiveP548f4vE4xPMEeTwgEsdjcY/HEfGv4vGex3OIRhD5/4l4L454PEI8nsc8HkV8+hDPE/G+8tDPE/F+E+L5LMTzxXg/HvH8IMLzYfG+H/H8EMLz+/B+FvL5KMLz6/F+JvL5EMLzO+J9KPL5CMRzxftQ5PNAxPNF9A+RfATiecL9J8LzXfT/EMLzRdg/8vkg4vmA7B8Z8vkh4vlw3Y+QfASx/M4O+WQQzF+E/CMZ8vmQYf4Y9I+UIf4A/SPlz3956Q/xj/SX8Efs/yn9CfyW3H/S/hL+if0/bX8J/5T9PyN/Cb+n9v+U/SV8g/t/2v4S/pHu/5H9JXxH6/8x/SV8j9b/w/SX8DXa/z/SnyAQRcH/H+lPIIIgCIIgCIIgCIIgCIIgCILw/+0P6T85k0M/b9AAAAAASUVORK5CYII="
+        
+        # Logo mit HTW-Farbe in der Sidebar anzeigen
+        st.sidebar.markdown(
+            f"""
+            <div class="sidebar-logo">
+                <img src="data:image/png;base64,{htw_logo_base64}" width="100%">
+                <div class="logo-divider"></div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+        
         st.sidebar.title("Welcome")
         st.sidebar.write("Logged in as Expert")
 
@@ -130,7 +161,7 @@ class KIExpertInterface:
             st.session_state.seite = "edit"
         if st.sidebar.button("Delete an asset"):
             st.session_state.seite = "delete"
-        st.sidebar.markdown("""<hr style="margin:10px 0;">""", unsafe_allow_html=True)
+        st.sidebar.markdown("""<hr style="margin:10px 0; border-color: rgba(255,255,255,0.3);">""", unsafe_allow_html=True)
         
         # Logout-Button mit besserem Stil
         st.sidebar.markdown(
@@ -174,7 +205,7 @@ class KIExpertInterface:
         elif seite == "delete":
             self.delete_asset()
 
-    def show_model_interface(self, model, timeout=180):
+    def show_model_interface(self, model):
         # Überprüfe, ob das Model eine description hat (8 Elemente)
         if len(model) >= 8:
             model_id, name, hf_path, asset_type, input_type, output_type, profession, description = model
@@ -312,7 +343,7 @@ class KIExpertInterface:
                     if asset_type == "NER" or asset_type == "Other":
                         self.run_ner_model(input_value, hf_path, name, output_type)
                     elif asset_type == "LLM":
-                        self.run_llm_model(input_value, hf_path, name, output_type, timeout)
+                        self.run_llm_model(input_value, hf_path, name, output_type)
                     else:
                         st.warning(f"Modelltyp '{asset_type}' is not yet supported.")
             else:
@@ -325,23 +356,6 @@ class KIExpertInterface:
 
         st.title("AI model gallery")
         st.markdown("### Choose a model from the gallery.")
-
-        # Sidebar Settings
-        st.sidebar.markdown("### LLM Settings")
-        timeout_option = st.sidebar.radio("Timeout Setting", 
-                                         ["Automatic (based on model size)", 
-                                          "Set manually"])
-        
-        timeout = 0
-        if timeout_option == "Set manually":
-            timeout = st.sidebar.slider("Timeout (seconds)", 
-                                       min_value=60, 
-                                       max_value=600, 
-                                       value=180, 
-                                       step=60)
-            st.sidebar.caption("Note: Large models may need more than 3 minutes.")
-        else:
-            st.sidebar.caption("Small models: 3 minutes, Large models: 5 minutes")
 
         # Search and Filter
         if "profession_filter" not in st.session_state:
@@ -813,7 +827,16 @@ class KIExpertInterface:
                 st.error(f"Error with the NER model: {e}")
                 st.code(str(e))
 
-    def run_llm_model(self, input_value, model_path, name, output_type, timeout=60):
+    def run_llm_model(self, input_value, model_path, name, output_type, timeout=None):
+        # Automatische Timeout-Bestimmung basierend auf der Modellgröße
+        if timeout is None:
+            # Prüfe, ob es sich um ein großes Modell handelt
+            large_model_keywords = ["llama3:70b", "mixtral", "llama2:70b", "claude", "gpt4", "gpt-4"]
+            is_large_model = any(keyword in model_path.lower() for keyword in large_model_keywords)
+            
+            # Setze Timeout basierend auf Modellgröße
+            timeout = 300 if is_large_model else 180  # 5 Minuten für große Modelle, 3 Minuten für kleinere
+        
         with st.spinner("Processing LLM request..."):
             try:
                 result = self.ollama_verbindung.query_dynamic(input_value, model_path, timeout)
@@ -1146,4 +1169,5 @@ class KIExpertInterface:
             st.write(result)  # Fallback zur einfachen Anzeige
 
 if __name__ == "__main__":
-    interface = KIExpertInterface()
+    # For testing purposes, we can run the interface with dummy data
+    interface = KIExpertInterface(user_id="test_user", user_first_name="Test", user_last_name="User")

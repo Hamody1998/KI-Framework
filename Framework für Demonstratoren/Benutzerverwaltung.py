@@ -152,6 +152,9 @@ class AdminDashboard:
         if st.sidebar.button("Delete user", key="delete"):
             st.session_state.admin_view = "delete"
 
+        if st.sidebar.button("Change role", key="change_role_btn"):
+            st.session_state.admin_view = "role"
+
         st.sidebar.markdown("""<hr style="margin:10px 0;">""", unsafe_allow_html=True)
         
         # Logout-Button mit besserem Stil
@@ -288,6 +291,20 @@ class AdminDashboard:
         df = pd.read_sql_query("SELECT id AS ID, first_name, last_name, email, role FROM users", self.conn)
         st.dataframe(df, use_container_width=True)
 
+    def change_role_form(self):
+        st.subheader("Change user role")
+        df = pd.read_sql_query("SELECT email, role FROM users WHERE role != 'admin'", self.conn)
+        if df.empty:
+            st.info("No users available.")
+            return
+        user_email = st.selectbox("Choose user (E-Mail)", df["email"].tolist())
+        current_role = df.loc[df["email"] == user_email, "role"].iloc[0]
+        new_role = st.selectbox("New role", [r for r in ["user","expert"] if r!=current_role])
+        if st.button("Update role", key="update_role"):
+            update_user_role(user_email, new_role)
+            st.success(f"Role of '{user_email}' updated to '{new_role}'.")
+            st.rerun()
+
     def render(self):
         self.set_style()
         
@@ -300,6 +317,8 @@ class AdminDashboard:
             self.add_user_form()
         elif st.session_state.admin_view == "delete":
             self.delete_user_form()
+        elif st.session_state.admin_view == "role":
+            self.change_role_form()
 
         self.show_user_table()
 

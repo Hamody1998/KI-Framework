@@ -103,22 +103,23 @@ def create_asset_table():
             input_type TEXT,
             output_type TEXT,
             profession TEXT,
-            creator_email TEXT NOT NULL
+            creator_email TEXT NOT NULL,
+            description TEXT
         )
     """)
     conn.commit()
     conn.close()
 
-def add_asset(asset_name, huggingface_path, asset_type, input_type, output_type, profession, creator_email):
+def add_asset(asset_name, huggingface_path, asset_type, input_type, output_type, profession, creator_email, description=""):
     conn = connect()
     cursor = conn.cursor()
     cursor.execute("""
         INSERT INTO assets (
             asset_name, huggingface_path, asset_type,
-            input_type, output_type, profession, creator_email
+            input_type, output_type, profession, creator_email, description
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-    """, (asset_name, huggingface_path, asset_type, input_type, output_type, profession, creator_email))
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, (asset_name, huggingface_path, asset_type, input_type, output_type, profession, creator_email, description))
     conn.commit()
     conn.close()
 
@@ -126,7 +127,7 @@ def get_all_assets():
     conn = connect()
     cursor = conn.cursor()
     cursor.execute("""
-        SELECT id, asset_name, huggingface_path, asset_type, input_type, output_type, profession
+        SELECT id, asset_name, huggingface_path, asset_type, input_type, output_type, profession, description
         FROM assets
     """)
     results = cursor.fetchall()
@@ -139,3 +140,111 @@ def delete_asset_by_name(asset_name):
     cursor.execute("DELETE FROM assets WHERE asset_name = ?", (asset_name,))
     conn.commit()
     conn.close()
+
+def get_asset_by_name(asset_name):
+    conn = connect()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT id, asset_name, huggingface_path, asset_type, input_type, output_type, profession, creator_email, description
+        FROM assets
+        WHERE asset_name = ?
+    """, (asset_name,))
+    asset = cursor.fetchone()
+    conn.close()
+    return asset
+
+def edit_asset_by_name(asset_name, huggingface_path, asset_type, input_type, output_type, profession, description=""):
+    conn = connect()
+    cursor = conn.cursor()
+    cursor.execute("""
+        UPDATE assets
+        SET huggingface_path = ?,
+            asset_type = ?,
+            input_type = ?,
+            output_type = ?,
+            profession = ?,
+            description = ?
+        WHERE asset_name = ?
+    """, (huggingface_path, asset_type, input_type, output_type, profession, description, asset_name))
+    conn.commit()
+    conn.close()
+    return cursor.rowcount > 0  # Gibt True zurück, wenn mindestens eine Zeile aktualisiert wurde
+
+def check_and_repair_database():
+    """
+    Überprüft und repariert die Datenbankstruktur, falls erforderlich.
+    Diese Funktion stellt sicher, dass alle erforderlichen Tabellen und Spalten vorhanden sind.
+    """
+    conn = connect()
+    cursor = conn.cursor()
+    
+    try:
+        # Prüfe, ob die assets-Tabelle existiert und die description-Spalte hat
+        cursor.execute("PRAGMA table_info(assets)")
+        columns = {column[1]: column for column in cursor.fetchall()}
+        
+        if 'description' not in columns:
+            print("Füge description-Spalte zur assets-Tabelle hinzu...")
+            cursor.execute("ALTER TABLE assets ADD COLUMN description TEXT")
+            conn.commit()
+            print("description-Spalte erfolgreich hinzugefügt.")
+        
+        # Prüfe, ob alle erforderlichen Spalten vorhanden sind
+        required_columns = ['id', 'asset_name', 'huggingface_path', 'asset_type', 
+                           'input_type', 'output_type', 'profession', 'creator_email', 'description']
+        missing_columns = [col for col in required_columns if col not in columns]
+        
+        if missing_columns:
+            print(f"Es fehlen folgende Spalten: {', '.join(missing_columns)}")
+            print("Erstelle eine neue Tabelle mit allen erforderlichen Spalten...")
+            
+            # Erstelle temporäre Tabelle mit korrekter Struktur
+            cursor.execute("""
+                CREATE TABLE temp_assets (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    asset_name TEXT NOT NULL,
+                    huggingface_path TEXT NOT NULL,
+                    asset_type TEXT,
+                    input_type TEXT,
+                    output_type TEXT,
+                    profession TEXT,
+                    creator_email TEXT NOT NULL,
+                    description TEXT
+                )
+            """)
+            
+            # Kopiere Daten unter Berücksichtigung fehlender Spalten
+            existing_columns = list(columns.keys())
+            
+            # Erstelle dynamische SQL-Anweisung basierend auf vorhandenen Spalten
+            select_columns = ', '.join(
+                [col if col in existing_columns else f"'' as {col}" 
+                 for col in required_columns if col != 'id']
+            )
+            
+            cursor.execute(f"""
+                INSERT INTO temp_assets (asset_name, huggingface_path, asset_type, 
+                input_type, output_type, profession, creator_email, description)
+                SELECT {select_columns} FROM assets
+            """)
+            
+            # Ersetze alte Tabelle durch neue
+            cursor.execute("DROP TABLE assets")
+            cursor.execute("ALTER TABLE temp_assets RENAME TO assets")
+            conn.commit()
+            print("Tabelle erfolgreich repariert.")
+        else:
+            print("Datenbank-Struktur ist korrekt.")
+    
+    except Exception as e:
+        print(f"Fehler bei der Datenbankprüfung: {e}")
+    finally:
+        conn.close()
+
+# Führe die Datenbank-Prüfung beim Import aus
+if __name__ == "__main__":
+    create_user_table()
+    create_asset_table()
+    create_example_users()
+    check_and_repair_database()
+    print("Datenbankprüfung abgeschlossen.")

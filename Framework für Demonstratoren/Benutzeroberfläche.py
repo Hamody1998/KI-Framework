@@ -205,7 +205,13 @@ class Benutzerverwaltung:
             self.logout()
 
     def show_model_interface(self, model, timeout=180):
-        model_id, name, hf_path, asset_type, input_type, output_type, profession = model
+        # Überprüfe, ob das Model eine description hat (8 Elemente)
+        if len(model) >= 8:
+            model_id, name, hf_path, asset_type, input_type, output_type, profession, description = model
+        else:
+            # Fallback für ältere Datensätze ohne description
+            model_id, name, hf_path, asset_type, input_type, output_type, profession = model
+            description = ""
         
         # Header with back button
         col1, col2 = st.columns([6, 1])
@@ -273,6 +279,7 @@ class Benutzerverwaltung:
             <p><strong>Input:</strong> {input_type}</p>
             <p><strong>Output:</strong> {output_type}</p>
             <p><strong>Fachgebiet:</strong> {profession or 'Nicht angegeben'}</p>
+            <p><strong>Beschreibung:</strong> {description or 'Keine Beschreibung verfügbar'}</p>
         </div>
         """, unsafe_allow_html=True)
 
@@ -399,7 +406,14 @@ class Benutzerverwaltung:
         # Display models in a grid
         cols = st.columns(2)
         for idx, model in enumerate(filtered_assets):
-            model_id, name, hf_path, asset_type, input_type, output_type, profession = model
+            # Überprüfe, ob das Model eine description hat (8 Elemente)
+            if len(model) >= 8:
+                model_id, name, hf_path, asset_type, input_type, output_type, profession, description = model
+            else:
+                # Fallback für ältere Datensätze ohne description
+                model_id, name, hf_path, asset_type, input_type, output_type, profession = model
+                description = ""
+                
             with cols[idx % 2]:
                 # Make the entire card clickable
                 card_clicked = st.container()
@@ -432,6 +446,7 @@ class Benutzerverwaltung:
                         </div>
                         <p style="margin: 10px 0;"><strong>Input:</strong> {input_type}</p>
                         <p style="margin: 10px 0;"><strong>Output:</strong> {output_type}</p>
+                        <p style="margin: 10px 0; font-style: italic; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{description or ''}</p>
                     </div>
                     """, unsafe_allow_html=True)
                     

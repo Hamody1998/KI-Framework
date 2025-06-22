@@ -6,6 +6,12 @@ from transformers.pipelines import pipeline
 import Datenbank
 from Anmeldung import Anmeldung
 from OllamaVerbindung import OllamaVerbindung
+import datetime
+import json
+import tempfile
+import os
+import webbrowser
+import uuid
 
 class KIExpertInterface:
 
@@ -120,6 +126,8 @@ class KIExpertInterface:
             st.session_state.seite = "dashboard"
         if st.sidebar.button("Add an asset"):
             st.session_state.seite = "add"
+        if st.sidebar.button("Edit an asset"):
+            st.session_state.seite = "edit"
         if st.sidebar.button("Delete an asset"):
             st.session_state.seite = "delete"
         st.sidebar.markdown("""<hr style="margin:10px 0;">""", unsafe_allow_html=True)
@@ -161,11 +169,19 @@ class KIExpertInterface:
             self.dashboard()
         elif seite == "add":
             self.add_asset()
+        elif seite == "edit":
+            self.edit_asset()
         elif seite == "delete":
             self.delete_asset()
 
     def show_model_interface(self, model, timeout=180):
-        model_id, name, hf_path, asset_type, input_type, output_type, profession = model
+        # Überprüfe, ob das Model eine description hat (8 Elemente)
+        if len(model) >= 8:
+            model_id, name, hf_path, asset_type, input_type, output_type, profession, description = model
+        else:
+            # Fallback für ältere Datensätze ohne description
+            model_id, name, hf_path, asset_type, input_type, output_type, profession = model
+            description = ""
         
         # Header with back button
         col1, col2 = st.columns([6, 1])
@@ -233,6 +249,7 @@ class KIExpertInterface:
             <p><strong>Input:</strong> {input_type}</p>
             <p><strong>Output:</strong> {output_type}</p>
             <p><strong>Fachgebiet:</strong> {profession or 'Nicht angegeben'}</p>
+            <p><strong>Beschreibung:</strong> {description or 'Keine Beschreibung verfügbar'}</p>
         </div>
         """, unsafe_allow_html=True)
 
@@ -352,7 +369,14 @@ class KIExpertInterface:
         # Display models in a grid
         cols = st.columns(2)
         for idx, model in enumerate(filtered_assets):
-            model_id, name, hf_path, asset_type, input_type, output_type, profession = model
+            # Überprüfe, ob das Model eine description hat (8 Elemente)
+            if len(model) >= 8:
+                model_id, name, hf_path, asset_type, input_type, output_type, profession, description = model
+            else:
+                # Fallback für ältere Datensätze ohne description
+                model_id, name, hf_path, asset_type, input_type, output_type, profession = model
+                description = ""
+            
             with cols[idx % 2]:
                 # Make the entire card clickable
                 card_clicked = st.container()
@@ -385,6 +409,7 @@ class KIExpertInterface:
                         </div>
                         <p style="margin: 10px 0;"><strong>Input:</strong> {input_type}</p>
                         <p style="margin: 10px 0;"><strong>Output:</strong> {output_type}</p>
+                        <p style="margin: 10px 0; font-style: italic; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{description or ''}</p>
                     </div>
                     """, unsafe_allow_html=True)
                     
@@ -405,7 +430,7 @@ class KIExpertInterface:
             if model_source == "Hugging Face":
                 hf_input = st.text_input("Hugging Face path")
                 model_id = hf_input.strip()
-                st.caption("Der Asset-Typ wird automatisch basierend auf dem Modell erkannt.")
+                st.caption("The asset type is automatically recognized based on the model.")
             else:
                 ollama_model = st.selectbox("Ollama model", ollama_models)
                 model_id = ollama_model
@@ -435,8 +460,9 @@ class KIExpertInterface:
                                 "translation": "Translation"
                             }
                             
+                            # Automatisch den Asset-Typ basierend auf dem Pipeline-Tag setzen
                             asset_type = asset_type_map.get(pipeline_tag, "Other")
-                            st.success(f"Modelltyp automatisch erkannt: {asset_type}")
+                            st.success(f"Model type automatically recognized: {asset_type}")
                         except Exception as e:
                             st.error(f"Hugging Face model not found or access denied: {e}")
                             return
@@ -451,11 +477,227 @@ class KIExpertInterface:
                         input_type,
                         output_type,
                         profession,
-                        st.session_state.get("email", "expert@demo.de")
+                        st.session_state.get("email", "expert@demo.de"),
+                        description
                     )
                     st.success(f"Model '{model_id}' successfully added as type '{asset_type}'.")
                 except Exception as e:
                     st.error(f"Error saving the model: {e}")
+
+    def edit_asset(self):
+        st.title("Edit an Asset")
+        
+        # Asset-Name eingeben
+        edit_name = st.text_input("Enter model name to edit")
+        
+        # Suchen-Button
+        search_clicked = st.button("Search")
+        
+        # Speichern der Suche im Session-State, damit sie nach Form-Rerender nicht verloren geht
+        if search_clicked and edit_name:
+            st.session_state.edit_asset_name = edit_name
+        
+        # Asset suchen und Form anzeigen, wenn ein Asset gefunden wurde
+        if 'edit_asset_name' in st.session_state and st.session_state.edit_asset_name:
+            # Asset suchen
+            asset = Datenbank.get_asset_by_name(st.session_state.edit_asset_name)
+            
+            if asset:
+                st.success(f"Asset '{st.session_state.edit_asset_name}' found. You can edit it below.")
+                
+                # Asset-Daten extrahieren
+                asset_id, asset_name, hf_path, asset_type, input_type, output_type, profession, creator_email, description = asset
+                
+                # Schlüssel für Form-Session-State erstellen
+                form_key = f"edit_form_{asset_id}"
+                
+                # Formular zum Bearbeiten anzeigen
+                with st.form(key=form_key):
+                    # Nicht editierbare Felder
+                    st.text_input("Asset ID", value=asset_id, disabled=True)
+                    new_asset_name = st.text_input("Asset Name", value=asset_name)
+                    st.text_input("Creator Email", value=creator_email, disabled=True)
+                    
+                    # Modellquelle bestimmen
+                    is_ollama = False
+                    hf_path_str = str(hf_path or "")  # Konvertiere zu String und behandle None als leeren String
+                    is_ollama = "/" not in hf_path_str
+                    model_source = "Ollama Server" if is_ollama else "Hugging Face"
+                    st.text_input("Model Source", value=model_source, disabled=True)
+                    
+                    # Für Hugging Face oder Ollama spezifische Eingabefelder
+                    ollama_models = self.ollama_verbindung.get_ollama_models() if is_ollama else []
+                    
+                    if is_ollama:
+                        # Ollama-Modell
+                        try:
+                            ollama_index = ollama_models.index(hf_path)
+                        except ValueError:
+                            ollama_index = 0
+                            
+                        new_hf_path = st.selectbox("Ollama model", ollama_models, index=ollama_index)
+                        new_asset_type = st.selectbox("Model Type", ["LLM", "NER"], 
+                                                 index=["LLM", "NER"].index(asset_type) if asset_type in ["LLM", "NER"] else 0)
+                    else:
+                        # Hugging Face Modell
+                        new_hf_path = st.text_input("Hugging Face Path", value=hf_path)
+                        st.caption("You can change the Hugging Face path. The asset type can be automatically recognized.")
+                        
+                        # Aktueller Asset-Typ anzeigen
+                        model_types = ["NER", "LLM", "Classifier", "Translation", "Other"]
+                        try:
+                            type_index = model_types.index(asset_type)
+                        except ValueError:
+                            type_index = 4  # "Other"
+                            
+                        new_asset_type = st.selectbox("Model Type", model_types, index=type_index, 
+                                                 help="You can change the model type manually or let it be automatically recognized")
+                        
+                        # Automatische Erkennung Option
+                        auto_detect = st.checkbox("Model type automatically recognized", value=False)
+                        if auto_detect:
+                            st.info("When saving, the model type is automatically recognized")
+                    
+                    # Gemeinsame Felder
+                    new_input_type = st.selectbox("Input Type", ["Text input", "Drag and Drop"], 
+                                             index=["Text input", "Drag and Drop"].index(input_type) if input_type in ["Text input", "Drag and Drop"] else 0)
+                    new_output_type = st.selectbox("Output Type", ["Text Output", "PDF", "HTML"], 
+                                              index=["Text Output", "PDF", "HTML"].index(output_type) if output_type in ["Text Output", "PDF", "HTML"] else 0)
+                    new_profession = st.text_input("Profession", value=profession or "")
+                    new_description = st.text_area("Description", value=description or "", height=150)
+                    
+                    # Speichern-Button
+                    submitted = st.form_submit_button("Save Changes")
+                    
+                    if submitted:
+                        st.info("Form wurde abgeschickt - Verarbeitung beginnt...")
+                        
+                        try:
+                            # Hugging Face Modelltyp automatisch erkennen, falls gewünscht
+                            if not is_ollama and auto_detect and "/" in str(new_hf_path or ""):
+                                clean_hf_path = str(new_hf_path or "").replace("https://huggingface.co/", "").strip("/")
+                                st.caption(f"Detected Hugging Face model ID: {clean_hf_path}")
+                                
+                                try:
+                                    model_info = self.hf_api.model_info(clean_hf_path)
+                                    pipeline_tag = model_info.pipeline_tag or "unknown"
+                                    
+                                    asset_type_map = {
+                                        "ner": "NER",
+                                        "text-classification": "Classifier",
+                                        "text2text-generation": "LLM",
+                                        "text-generation": "LLM",
+                                        "translation": "Translation"
+                                    }
+                                    
+                                    # Automatisch den Asset-Typ basierend auf dem Pipeline-Tag setzen
+                                    new_asset_type = asset_type_map.get(pipeline_tag, "Other")
+                                    st.success(f"Model type automatically recognized: {new_asset_type}")
+                                except Exception as e:
+                                    st.error(f"Hugging Face model not found or access denied: {e}")
+                            
+                            # Debug-Informationen zur Überprüfung der Formulardaten
+                            st.info(f"Formular-Werte vor der Verarbeitung:")
+                            st.info(f"Asset-Name: '{asset_name}' -> '{new_asset_name}'")
+                            st.info(f"HF-Pfad: '{hf_path}' -> '{new_hf_path}'")
+                            st.info(f"Asset-Typ: '{asset_type}' -> '{new_asset_type}'")
+                            st.info(f"Input-Typ: '{input_type}' -> '{new_input_type}'")
+                            st.info(f"Output-Typ: '{output_type}' -> '{new_output_type}'")
+                            st.info(f"Profession: '{profession}' -> '{new_profession}'")
+                            st.info(f"Beschreibung: '{description}' -> '{new_description}'")
+                            
+                            # Asset aktualisieren
+                            # Falls der Asset-Name geändert wurde, muss das alte Asset gelöscht und ein neues erstellt werden
+                            if new_asset_name != asset_name:
+                                # Altes Asset löschen
+                                Datenbank.delete_asset_by_name(asset_name)
+                                
+                                # Neues Asset erstellen
+                                try:
+                                    Datenbank.add_asset(
+                                        new_asset_name,
+                                        new_hf_path,
+                                        new_asset_type,
+                                        new_input_type,
+                                        new_output_type,
+                                        new_profession,
+                                        creator_email,
+                                        new_description
+                                    )
+                                    st.session_state.edit_asset_name = new_asset_name  # Update des Session-State
+                                    st.success(f"Asset renamed and updated from '{asset_name}' to '{new_asset_name}'.")
+                                    # Formular zurücksetzen, um neu zu laden
+                                    st.rerun()
+                                except Exception as add_error:
+                                    st.error(f"Error creating new asset: {add_error}")
+                                    st.error(f"Error details: {type(add_error).__name__}")
+                                    # Versuche das ursprüngliche Asset wiederherzustellen
+                                    try:
+                                        Datenbank.add_asset(
+                                            asset_name,
+                                            hf_path,
+                                            asset_type,
+                                            input_type,
+                                            output_type,
+                                            profession,
+                                            creator_email,
+                                            description
+                                        )
+                                        st.warning("Original asset restored after error.")
+                                    except:
+                                        st.error("Could not restore original asset. Data may be lost.")
+                            else:
+                                # Vorhandenes Asset aktualisieren
+                                try:
+                                    st.info(f"Starte Update des Assets '{asset_name}'...")
+                                    
+                                    result = Datenbank.edit_asset_by_name(
+                                        asset_name,
+                                        new_hf_path,
+                                        new_asset_type,
+                                        new_input_type,
+                                        new_output_type,
+                                        new_profession,
+                                        new_description
+                                    )
+                                    
+                                    st.info(f"Update abgeschlossen. Ergebnis: {result}")
+                                    
+                                    # Nach dem Update das Asset aus der Datenbank neu laden und anzeigen
+                                    updated_asset = Datenbank.get_asset_by_name(asset_name)
+                                    if updated_asset:
+                                        st.info(f"Debug - Asset nach Update: {updated_asset}")
+                                        st.success(f"Asset '{asset_name}' was successfully updated.")
+                                        # Formular zurücksetzen, um neu zu laden
+                                        st.rerun()
+                                    else:
+                                        st.error(f"Debug - Asset nach Update nicht gefunden!")
+                                        st.error("Failed to update the asset. Please try again.")
+                                except Exception as edit_error:
+                                    st.error(f"Error updating asset: {edit_error}")
+                                    st.error(f"Error details: {type(edit_error).__name__}")
+                                    st.error(f"Error details: {str(edit_error)}")
+                                    import traceback
+                                    st.error(f"Stack trace: {traceback.format_exc()}")
+                        except Exception as e:
+                            st.error(f"Error updating the model: {e}")
+                            st.error(f"Error type: {type(e).__name__}")
+                            st.error(f"Error details: {str(e)}")
+                            import traceback
+                            st.error(f"Stack trace: {traceback.format_exc()}")
+                
+                # Zurücksetzen-Button außerhalb des Formulars
+                if st.button("Clear Search", key="clear_edit_search"):
+                    if "edit_asset_name" in st.session_state:
+                        del st.session_state.edit_asset_name
+                    st.rerun()
+            else:
+                st.error(f"No asset found with name '{st.session_state.edit_asset_name}'.")
+                # Zurücksetzen-Button
+                if st.button("Clear Search", key="clear_failed_search"):
+                    if "edit_asset_name" in st.session_state:
+                        del st.session_state.edit_asset_name
+                    st.rerun()
 
     def delete_asset(self):
         st.title("Delete Asset")
@@ -689,27 +931,216 @@ class KIExpertInterface:
         
     def display_html_output(self, result, name):
         try:
+            # Erstelle eine vollständige HTML-Seite
             if isinstance(result, str):
-                # Ergebnis in HTML formatieren mit besserer Stilisierung
-                html_content = f"""
-                <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; border-left: 5px solid #338022; margin: 10px 0;">
-                    <h3 style="color: #338022; margin-top: 0;">Result from {name}</h3>
-                    <div style="background-color: white; padding: 15px; border-radius: 5px; border: 1px solid #e0e0e0;">
-                        <pre style="white-space: pre-wrap; font-family: 'Courier New', monospace; margin: 0;">{result}</pre>
-                    </div>
-                    <div style="text-align: right; margin-top: 10px; font-size: 0.8em; color: #666;">
-                        Generated with AI model: {name}
-                    </div>
-                </div>
-                """
-                st.markdown(html_content, unsafe_allow_html=True)
+                # Erstelle den HTML-Inhalt mit schönem Styling
+                full_html = f"""<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ergebnis von {name}</title>
+    <style>
+        body {{
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }}
+        .container {{
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            margin-bottom: 30px;
+        }}
+        header {{
+            border-bottom: 2px solid #338022;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+        }}
+        h1 {{
+            color: #338022;
+            margin-top: 0;
+        }}
+        .result-container {{
+            background-color: #f8f9fa;
+            border-left: 5px solid #338022;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }}
+        pre {{
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            background-color: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }}
+        footer {{
+            margin-top: 30px;
+            text-align: center;
+            font-size: 0.8em;
+            color: #666;
+        }}
+        .timestamp {{
+            font-style: italic;
+            color: #777;
+        }}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Ergebnis von {name}</h1>
+            <p class="timestamp">Generiert am {datetime.datetime.now().strftime('%d.%m.%Y um %H:%M:%S')}</p>
+        </header>
+        
+        <div class="result-container">
+            <h2>Antwort:</h2>
+            <pre>{result}</pre>
+        </div>
+        
+        <footer>
+            <p>Generiert mit dem KI-Modell: {name}</p>
+        </footer>
+    </div>
+</body>
+</html>
+"""
             else:
-                # Für JSON oder andere Formate
+                # Für JSON oder andere strukturierte Daten
                 try:
-                    st.write("Result as structured data:")
-                    st.json(result)
-                except Exception:
-                    st.write(result)
+                    result_json = json.dumps(result, indent=2) if not isinstance(result, str) else result
+                except:
+                    result_json = str(result)
+                
+                full_html = f"""<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ergebnis von {name}</title>
+    <style>
+        body {{
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }}
+        .container {{
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            margin-bottom: 30px;
+        }}
+        header {{
+            border-bottom: 2px solid #338022;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+        }}
+        h1 {{
+            color: #338022;
+            margin-top: 0;
+        }}
+        .result-container {{
+            background-color: #f8f9fa;
+            border-left: 5px solid #338022;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }}
+        pre {{
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            background-color: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }}
+        footer {{
+            margin-top: 30px;
+            text-align: center;
+            font-size: 0.8em;
+            color: #666;
+        }}
+        .timestamp {{
+            font-style: italic;
+            color: #777;
+        }}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Ergebnis von {name}</h1>
+            <p class="timestamp">Generiert am {datetime.datetime.now().strftime('%d.%m.%Y um %H:%M:%S')}</p>
+        </header>
+        
+        <div class="result-container">
+            <h2>Strukturierte Daten:</h2>
+            <pre>{result_json}</pre>
+        </div>
+        
+        <footer>
+            <p>Generiert mit dem KI-Modell: {name}</p>
+        </footer>
+    </div>
+</body>
+</html>
+"""
+
+            # HTML in Streamlit anzeigen (eine vereinfachte Version)
+            preview_html = f"""
+            <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; border-left: 5px solid #338022; margin: 10px 0;">
+                <h3 style="color: #338022; margin-top: 0;">Ergebnis von {name}</h3>
+                <div style="background-color: white; padding: 15px; border-radius: 5px; border: 1px solid #e0e0e0;">
+                    <pre style="white-space: pre-wrap; font-family: 'Courier New', monospace; margin: 0;">{result if isinstance(result, str) else json.dumps(result, indent=2) if not isinstance(result, str) else str(result)}</pre>
+                </div>
+                <div style="text-align: right; margin-top: 10px; font-size: 0.8em; color: #666;">
+                    Generiert mit KI-Modell: {name}
+                </div>
+            </div>
+            """
+            st.markdown(preview_html, unsafe_allow_html=True)
+            
+            # HTML-Datei erstellen und im Browser öffnen
+            # Erstelle einen eindeutigen Dateinamen mit UUID
+            unique_id = uuid.uuid4().hex[:8]
+            timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
+            filename = f"result_{name.replace(' ', '_')}_{timestamp}_{unique_id}.html"
+            
+            # Verwende das temporäre Verzeichnis des Betriebssystems
+            temp_dir = tempfile.gettempdir()
+            file_path = os.path.join(temp_dir, filename)
+            
+            # Schreibe HTML in die Datei
+            with open(file_path, "w", encoding="utf-8") as f:
+                f.write(full_html)
+            
+            # Öffne die Datei im Standardbrowser
+            webbrowser.open('file://' + file_path)
+            
+            # HTML zum Download anbieten
+            html_bytes = full_html.encode()
+            st.download_button(
+                label="Download HTML",
+                data=html_bytes,
+                file_name=filename,
+                mime="text/html"
+            )
+            
+            # Zeige den Pfad zur HTML-Datei an
+            st.info(f"HTML file was automatically opened in the browser and is saved here: {file_path}")
+            
         except Exception as e:
             st.error(f"HTML display error: {e}")
             st.write(result)  # Fallback zur einfachen Anzeige

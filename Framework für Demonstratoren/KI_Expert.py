@@ -405,14 +405,16 @@ class KIExpertInterface:
             if model_source == "Hugging Face":
                 hf_input = st.text_input("Hugging Face path")
                 model_id = hf_input.strip()
+                st.caption("Der Asset-Typ wird automatisch basierend auf dem Modell erkannt.")
             else:
                 ollama_model = st.selectbox("Ollama model", ollama_models)
                 model_id = ollama_model
+                asset_type = st.selectbox("Model type", ["LLM", "NER"])
             
-            asset_type = st.selectbox("Model type", ["NER", "LLM"])
             input_type = st.selectbox("Input Type", ["Text input", "Drag and Drop"])
             output_type = st.selectbox("Output Type", ["Text Output", "PDF", "HTML"])
             profession = st.text_input("Profession")
+            description = st.text_input("Description")
             submitted = st.form_submit_button("Save")
 
             if submitted:
@@ -433,8 +435,8 @@ class KIExpertInterface:
                                 "translation": "Translation"
                             }
                             
-                            if not asset_type:
-                                asset_type = asset_type_map.get(pipeline_tag, "Other")
+                            asset_type = asset_type_map.get(pipeline_tag, "Other")
+                            st.success(f"Modelltyp automatisch erkannt: {asset_type}")
                         except Exception as e:
                             st.error(f"Hugging Face model not found or access denied: {e}")
                             return
@@ -481,7 +483,7 @@ class KIExpertInterface:
         
         # Zurück zur Login-Seite
         import time
-        with st.spinner("Sie werden zur Anmeldeseite weitergeleitet..."):
+        with st.spinner("You will be forwarded to the registration page ..."):
             time.sleep(1)
             # Alle Session-Variablen löschen, außer "Page"
             for key in list(st.session_state.keys()):
@@ -589,90 +591,128 @@ class KIExpertInterface:
                 st.error(f"Error with the request: {e}")
 
     def generate_ner_pdf(self, result, name):
-        pdf = FPDF()
-        pdf.add_page()
-        pdf.set_font("Arial", size=12)
-        pdf.cell(200, 10, text=f"NER Results for {name}", ln=True, align="C")
-        pdf.ln(10)
-        
-        # Handle different result formats
-        if isinstance(result, list):
-            # Standard HuggingFace format
-            for item in result:
-                if isinstance(item, dict):
-                    word = str(item.get('word', '')).encode('latin-1', 'replace').decode('latin-1')
-                    entity = str(item.get('entity_group', '')).encode('latin-1', 'replace').decode('latin-1')
-                    score = round(item.get('score', 0), 2)
-                    
-                    line = f"{word} -> {entity} (Score: {score})"
-                    pdf.cell(200, 10, text=line, ln=True)
-        elif isinstance(result, str):
-            # Handle string result from Ollama
-            pdf.multi_cell(0, 10, text=result[:2000] + ("..." if len(result) > 2000 else ""))
-        else:
-            # Handle other formats
-            pdf.multi_cell(0, 10, text=str(result)[:2000] + ("..." if len(str(result)) > 2000 else ""))
+        try:
+            pdf = FPDF()
+            pdf.add_page()
+            pdf.set_font("Arial", size=12)
+            
+            # Korrigierte Parameter für FPDF 1.7.2
+            pdf.cell(200, 10, f"NER Results for {name}", 0, 1, 'C')
+            pdf.ln(10)
+            
+            # Handle different result formats
+            if isinstance(result, list):
+                # Standard HuggingFace format
+                for item in result:
+                    if isinstance(item, dict):
+                        word = str(item.get('word', '')).encode('latin-1', 'replace').decode('latin-1')
+                        entity = str(item.get('entity_group', '')).encode('latin-1', 'replace').decode('latin-1')
+                        score = round(item.get('score', 0), 2)
+                        
+                        line = f"{word} -> {entity} (Score: {score})"
+                        pdf.cell(200, 10, line, 0, 1)
+            elif isinstance(result, str):
+                # Handle string result from Ollama
+                safe_text = result[:2000] + ("..." if len(result) > 2000 else "")
+                safe_text = safe_text.encode('latin-1', 'replace').decode('latin-1')
+                pdf.multi_cell(0, 10, safe_text)
+            else:
+                # Handle other formats
+                safe_text = str(result)[:2000] + ("..." if len(str(result)) > 2000 else "")
+                safe_text = safe_text.encode('latin-1', 'replace').decode('latin-1')
+                pdf.multi_cell(0, 10, safe_text)
 
-        pdf_buffer = io.BytesIO()
-        pdf_output = pdf.output(dest='S')
-        if isinstance(pdf_output, str):
-            pdf_buffer.write(pdf_output.encode('latin-1'))
-        else:
-            pdf_buffer.write(pdf_output)
-        pdf_buffer.seek(0)
+            pdf_buffer = io.BytesIO()
+            pdf_output = pdf.output(dest='S')
+            if isinstance(pdf_output, str):
+                pdf_buffer.write(pdf_output.encode('latin-1'))
+            else:
+                pdf_buffer.write(pdf_output)
+            pdf_buffer.seek(0)
 
-        st.download_button(
-            label="Download PDF",
-            data=pdf_buffer.getvalue(),
-            file_name=f"ner_result_{name}.pdf",
-            mime="application/pdf"
-        )
+            st.download_button(
+                label="Download PDF",
+                data=pdf_buffer.getvalue(),
+                file_name=f"ner_result_{name}.pdf",
+                mime="application/pdf"
+            )
+        except Exception as e:
+            st.error(f"PDF generation error: {e}")
+            st.info("The result is still displayed above even though PDF generation failed.")
 
     def generate_llm_pdf(self, result, name, prompt):
-        pdf = FPDF()
-        pdf.add_page()
-        pdf.set_font("Arial", size=12)
-        pdf.cell(200, 10, text=f"LLM Results for {name}", ln=True, align="C")
-        pdf.ln(5)
-        pdf.cell(200, 10, text="Input:", ln=True)
-        pdf.multi_cell(0, 10, text=prompt[:500] + ("..." if len(prompt) > 500 else ""))
-        pdf.ln(5)
-        pdf.cell(200, 10, text="Response:", ln=True)
-        
-        if isinstance(result, str):
-            result_text = result
-        else:
-            result_text = str(result)
-        
-        pdf.multi_cell(0, 10, text=result_text[:2000] + ("..." if len(result_text) > 2000 else ""))
-        
-        pdf_buffer = io.BytesIO()
-        pdf_output = pdf.output(dest='S')
-        if isinstance(pdf_output, str):
-            pdf_buffer.write(pdf_output.encode('latin-1'))
-        else:
-            pdf_buffer.write(pdf_output)
-        pdf_buffer.seek(0)
+        try:
+            pdf = FPDF()
+            pdf.add_page()
+            pdf.set_font("Arial", size=12)
+            
+            # Korrigierte Parameter für FPDF 1.7.2
+            pdf.cell(200, 10, f"LLM Results for {name}", 0, 1, 'C')
+            pdf.ln(5)
+            pdf.cell(200, 10, "Input:", 0, 1)
+            
+            # Konvertiere den Prompt zu einem lateinisch-1 kompatiblen String
+            safe_prompt = str(prompt[:500] + ("..." if len(prompt) > 500 else ""))
+            safe_prompt = safe_prompt.encode('latin-1', 'replace').decode('latin-1')
+            pdf.multi_cell(0, 10, safe_prompt)
+            
+            pdf.ln(5)
+            pdf.cell(200, 10, "Response:", 0, 1)
+            
+            if isinstance(result, str):
+                result_text = result
+            else:
+                result_text = str(result)
+            
+            # Konvertiere das Ergebnis zu einem lateinisch-1 kompatiblen String
+            safe_result = result_text[:2000] + ("..." if len(result_text) > 2000 else "")
+            safe_result = safe_result.encode('latin-1', 'replace').decode('latin-1')
+            pdf.multi_cell(0, 10, safe_result)
+            
+            pdf_buffer = io.BytesIO()
+            pdf_output = pdf.output(dest='S')
+            if isinstance(pdf_output, str):
+                pdf_buffer.write(pdf_output.encode('latin-1'))
+            else:
+                pdf_buffer.write(pdf_output)
+            pdf_buffer.seek(0)
 
-        st.download_button(
-            label="Download PDF",
-            data=pdf_buffer.getvalue(),
-            file_name=f"llm_result_{name}.pdf",
-            mime="application/pdf"
-        )
+            st.download_button(
+                label="Download PDF",
+                data=pdf_buffer.getvalue(),
+                file_name=f"llm_result_{name}.pdf",
+                mime="application/pdf"
+            )
+        except Exception as e:
+            st.error(f"PDF generation error: {e}")
+            st.info("The result is still displayed above even though PDF generation failed.")
         
     def display_html_output(self, result, name):
-        if isinstance(result, str):
-            html_content = f"""<div style="background-color: #f5f5f5; padding: 15px; border-radius: 5px;">
-                <h3>Result from {name}</h3>
-                <pre style="white-space: pre-wrap;">{result}</pre>
-            </div>"""
-            st.markdown(html_content, unsafe_allow_html=True)
-        else:
-            try:
-                st.json(result)
-            except Exception:
-                st.write(result)
+        try:
+            if isinstance(result, str):
+                # Ergebnis in HTML formatieren mit besserer Stilisierung
+                html_content = f"""
+                <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; border-left: 5px solid #338022; margin: 10px 0;">
+                    <h3 style="color: #338022; margin-top: 0;">Result from {name}</h3>
+                    <div style="background-color: white; padding: 15px; border-radius: 5px; border: 1px solid #e0e0e0;">
+                        <pre style="white-space: pre-wrap; font-family: 'Courier New', monospace; margin: 0;">{result}</pre>
+                    </div>
+                    <div style="text-align: right; margin-top: 10px; font-size: 0.8em; color: #666;">
+                        Generated with AI model: {name}
+                    </div>
+                </div>
+                """
+                st.markdown(html_content, unsafe_allow_html=True)
+            else:
+                # Für JSON oder andere Formate
+                try:
+                    st.write("Result as structured data:")
+                    st.json(result)
+                except Exception:
+                    st.write(result)
+        except Exception as e:
+            st.error(f"HTML display error: {e}")
+            st.write(result)  # Fallback zur einfachen Anzeige
 
 if __name__ == "__main__":
     interface = KIExpertInterface()

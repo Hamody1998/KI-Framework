@@ -757,17 +757,11 @@ class KIExpertInterface:
     def run_ner_model(self, input_value, hf_path, name, output_type):
         with st.spinner("Loading and checking NER model..."):
             try:
-                # Debugging info
-                st.info(f"Processing NER request with model: {hf_path}")
-                
                 # Check if the model is from Hugging Face or Ollama
                 if "/" in hf_path and not hf_path.startswith("http"):
-                    # This is a Hugging Face model path
-                    st.info("Using Hugging Face pipeline for NER")
                     try:
                         import torch
                         device = 0 if torch.cuda.is_available() else -1
-                        st.info(f"Using device: {'GPU' if device==0 else 'CPU'}")
                         
                         ner_pipeline = pipeline(
                             "ner",
@@ -776,23 +770,13 @@ class KIExpertInterface:
                             device=device
                         )
                         
-                        # Test run with a short text
-                        st.info("Running test inference...")
-                        test_result = ner_pipeline("This is a test for Berlin and Google.")
-                        st.info(f"Test successful: {str(test_result)[:100]}")
-                        
                         # Actual run
                         result = ner_pipeline(input_value)
-                        st.success(f"NER processing completed successfully")
                     except Exception as hf_error:
                         st.error(f"Error with Hugging Face model: {hf_error}")
-                        # Fallback to Ollama
-                        st.warning("Falling back to Ollama for NER processing")
                         prompt = f"Extract named entities from the following text. Format the output as a JSON array with objects containing 'word', 'entity_group', and 'score' fields. Entity types should include PERSON, ORGANIZATION, LOCATION, DATE, etc.:\n\n{input_value}"
                         result = self.ollama_verbindung.query_dynamic(prompt, "llama3:8b")
                 else:
-                    # This is an Ollama model
-                    st.info(f"Using Ollama model: {hf_path}")
                     prompt = f"Extract named entities from the following text. Format the output as a JSON array with objects containing 'word', 'entity_group', and 'score' fields. Entity types should include PERSON, ORGANIZATION, LOCATION, DATE, etc.:\n\n{input_value}"
                     result = self.ollama_verbindung.query_dynamic(prompt, hf_path)
                 
@@ -1195,20 +1179,19 @@ class KIExpertInterface:
         """
         try:
             df = self.convert_juraner_to_table(ner_results)
-            st.subheader("📊 NER-Tabelle")
+            st.subheader("NER-Table")
             st.dataframe(df, use_container_width=True)
             csv = df.to_csv(index=False, encoding='utf-8-sig')
             st.download_button(
-                label="📥 Download als CSV",
+                label="Download as CSV",
                 data=csv,
                 file_name=f"juraner_results_{model_name}.csv",
                 mime="text/csv"
             )
             return df
         except Exception as e:
-            st.error(f"Fehler beim Erstellen der Tabelle: {e}")
+            st.error(f"Error creating table: {e}")
             return None
 
 if __name__ == "__main__":
-    # For testing purposes, we can run the interface with dummy data
     interface = KIExpertInterface(user_id="test_user", user_first_name="Test", user_last_name="User")

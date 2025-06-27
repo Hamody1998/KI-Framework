@@ -378,6 +378,9 @@ class KIExpertInterface:
             filtered_assets = [asset for asset in all_assets if st.session_state.profession_filter.lower() in (asset[6] or "").lower()]
         else:
             filtered_assets = all_assets
+        
+        # Sortiere alphabetisch nach Name (x[1])
+        filtered_assets = sorted(filtered_assets, key=lambda x: x[1].lower())
             
         if not filtered_assets:
             st.info("No models found. Please try a different search term.")
@@ -825,31 +828,26 @@ class KIExpertInterface:
             pdf.add_page()
             pdf.set_font("Arial", size=12)
             
-            # Korrigierte Parameter für FPDF 1.7.2
             pdf.cell(200, 10, f"NER Results for {name}", 0, 1, 'C')
             pdf.ln(10)
-            
-            # Handle different result formats
-            if isinstance(result, list):
-                # Standard HuggingFace format
-                for item in result:
-                    if isinstance(item, dict):
-                        word = str(item.get('word', '')).encode('latin-1', 'replace').decode('latin-1')
-                        entity = str(item.get('entity_group', '')).encode('latin-1', 'replace').decode('latin-1')
-                        score = round(item.get('score', 0), 2)
-                        
-                        line = f"{word} -> {entity} (Score: {score})"
-                        pdf.cell(200, 10, line, 0, 1)
-            elif isinstance(result, str):
-                # Handle string result from Ollama
-                safe_text = result[:2000] + ("..." if len(result) > 2000 else "")
-                safe_text = safe_text.encode('latin-1', 'replace').decode('latin-1')
-                pdf.multi_cell(0, 10, safe_text)
-            else:
-                # Handle other formats
-                safe_text = str(result)[:2000] + ("..." if len(str(result)) > 2000 else "")
-                safe_text = safe_text.encode('latin-1', 'replace').decode('latin-1')
-                pdf.multi_cell(0, 10, safe_text)
+
+            # Versuche, die Ergebnisse als Tabelle zu schreiben
+            try:
+                df = self.convert_juraner_to_table(result)
+                # Tabellenkopf
+                col_widths = [50, 90, 30]
+                headers = ["TYPE", "VALUE", "SCORE"]
+                for i, header in enumerate(headers):
+                    pdf.cell(col_widths[i], 10, header, 1, 0, 'C')
+                pdf.ln()
+                # Tabelleninhalt
+                for _, row in df.iterrows():
+                    pdf.cell(col_widths[0], 10, str(row['TYPE']), 1)
+                    pdf.cell(col_widths[1], 10, str(row['VALUE']), 1)
+                    pdf.cell(col_widths[2], 10, str(row['SCORE']), 1, ln=1)
+            except Exception as e:
+                # Fallback: Schreibe als Text
+                pdf.multi_cell(0, 10, "Fehler beim Erstellen der Tabelle. Rohdaten:\n" + str(result))
 
             pdf_buffer = io.BytesIO()
             pdf_output = pdf.output(dest='S')

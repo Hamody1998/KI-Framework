@@ -316,21 +316,22 @@ class AdminDashboard:
             st.info("No assets available.")
             return
 
-        # Erstelle DataFrame für bessere Anzeige
         df = pd.DataFrame(assets, columns=[
             "ID", "Name", "HF_Path", "Type", "Input", "Output", "Profession", "Description"
         ])
-        st.dataframe(df, use_container_width=True)
 
-        # Asset zum Löschen auswählen
-        asset_names = df["Name"].tolist()
-        asset_to_delete = st.selectbox("Select asset to delete", asset_names)
+        # Asset-Name als Textfeld eingeben
+        asset_to_delete = st.text_input("Enter asset name to delete")
         if st.button("Delete Asset"):
-            # Hole die Asset-ID
-            asset_id = df[df["Name"] == asset_to_delete]["ID"].values[0]
-            Datenbank.delete_asset_by_id(asset_id)
-            st.success(f"Asset '{asset_to_delete}' was deleted.")
-            st.experimental_rerun()
+            if asset_to_delete in df["Name"].values:
+                asset_id = df[df["Name"] == asset_to_delete]["ID"].values[0]
+                Datenbank.delete_asset_by_id(asset_id)
+                st.success(f"Asset '{asset_to_delete}' was deleted.")
+                st.experimental_rerun()
+            else:
+                st.error("Asset not found. Please check the name.")
+
+        st.dataframe(df, use_container_width=True)
 
     def render(self):
         self.set_style()

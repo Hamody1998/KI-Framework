@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 from Datenbank import connect, update_user_role
+import Datenbank
 
 class AdminDashboard:
     def __init__(self):
@@ -155,6 +156,9 @@ class AdminDashboard:
         if st.sidebar.button("Change role", key="change_role_btn"):
             st.session_state.admin_view = "role"
 
+        if st.sidebar.button("Asset Management", key="asset_mgmt"):
+            st.session_state.admin_view = "asset"
+
         st.sidebar.markdown("""<hr style="margin:10px 0;">""", unsafe_allow_html=True)
         
         # Logout-Button mit besserem Stil
@@ -305,6 +309,29 @@ class AdminDashboard:
             st.success(f"Role of '{user_email}' updated to '{new_role}'.")
             st.rerun()
 
+    def show_asset_table(self):
+        st.subheader("Asset Overview")
+        assets = Datenbank.get_all_assets()
+        if not assets:
+            st.info("No assets available.")
+            return
+
+        # Erstelle DataFrame für bessere Anzeige
+        df = pd.DataFrame(assets, columns=[
+            "ID", "Name", "HF_Path", "Type", "Input", "Output", "Profession", "Description"
+        ])
+        st.dataframe(df, use_container_width=True)
+
+        # Asset zum Löschen auswählen
+        asset_names = df["Name"].tolist()
+        asset_to_delete = st.selectbox("Select asset to delete", asset_names)
+        if st.button("Delete Asset"):
+            # Hole die Asset-ID
+            asset_id = df[df["Name"] == asset_to_delete]["ID"].values[0]
+            Datenbank.delete_asset_by_id(asset_id)
+            st.success(f"Asset '{asset_to_delete}' was deleted.")
+            st.experimental_rerun()
+
     def render(self):
         self.set_style()
         
@@ -319,8 +346,11 @@ class AdminDashboard:
             self.delete_user_form()
         elif st.session_state.admin_view == "role":
             self.change_role_form()
+        elif st.session_state.admin_view == "asset":
+            self.show_asset_table()
 
-        self.show_user_table()
+        if st.session_state.admin_view in ["add", "delete", "role"]:
+            self.show_user_table()
 
 if __name__ == "__main__":
     dashboard = AdminDashboard()

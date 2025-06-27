@@ -1,4 +1,5 @@
 import sqlite3
+import streamlit as st
 
 def connect():
     return sqlite3.connect("nutzer.db")
@@ -240,6 +241,29 @@ def check_and_repair_database():
         print(f"Fehler bei der Datenbankprüfung: {e}")
     finally:
         conn.close()
+
+def delete_asset_by_id(asset_id):
+    conn = connect()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM assets WHERE id = ?", (asset_id,))
+    conn.commit()
+    conn.close()
+
+def render(self):
+    self.set_style()
+    self.sidebar()
+    st.title("User Management")
+
+    if st.session_state.admin_view == "add":
+        self.add_user_form()
+    elif st.session_state.admin_view == "delete":
+        self.delete_user_form()
+    elif st.session_state.admin_view == "role":
+        self.change_role_form()
+    elif st.session_state.admin_view == "asset":
+        self.show_asset_table()
+
+    self.show_user_table()  # Optional: nur anzeigen, wenn nicht im Asset-Tab
 
 # Führe die Datenbank-Prüfung beim Import aus
 if __name__ == "__main__":

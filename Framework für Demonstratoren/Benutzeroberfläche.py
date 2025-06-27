@@ -397,6 +397,9 @@ class Benutzerverwaltung:
             filtered_assets = [asset for asset in all_assets if st.session_state.profession_filter.lower() in (asset[6] or "").lower()]
         else:
             filtered_assets = all_assets
+        
+        # Sortiere alphabetisch nach Name (x[1])
+        filtered_assets = sorted(filtered_assets, key=lambda x: x[1].lower())
             
         if not filtered_assets:
             st.info("No models found. Please try a different search term.")

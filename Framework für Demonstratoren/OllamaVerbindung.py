@@ -7,12 +7,41 @@ class OllamaVerbindung:
         self.ollama_url = "https://f2ki-h100-1.f2.htw-berlin.de:11435/api/generate"
         self.hf_token = hf_token
         self.headers = {"Authorization": f"Bearer {hf_token}"} if hf_token else {}
-        self.default_model = "phi3:3.8b"
-        self.large_models = ["magistral:24b", "llama3:70b", "qwq:32b", "deepseek-r1:70b", "llama3.1:70b", "llama3.3:70b"]
-        self.default_timeout = 180
-        self.large_model_timeout = 300
+        self.default_model = "phi3:3.8b"  # Kleines, schnelles Modell als Standard
+        # Liste der auf dem HTW-Server verfügbaren Modelle
+        self.available_models = [
+            "phi3:3.8b", "phi4-mini:3.8b", "phi3.5:3.8b", 
+            "qwen3:0.6b", "qwen3:4b", "gemma3:1b", "llama3:8b", 
+            "deepseek-r1:7b", "deepseek-r1:8b", "qwen3:8b"
+        ]
+        self.large_models = [
+            "magistral:24b", "phi3:14b", "phi4:14b", "qwen3:14b", 
+            "deepseek-r1:14b", "qwq:32b", "deepseek-r1:32b", "qwen3:32b",
+            "gemma3:12b", "aya-expanse:32b", "gemma3:27b", "llama3.1:70b", 
+            "llama3.3:70b", "deepseek-r1:70b"
+        ]
+        self.default_timeout = 60  # Reduziert von 180 auf 60 Sekunden
+        self.large_model_timeout = 120  # Reduziert von 300 auf 120 Sekunden
+        self.server_available = self.check_server_availability()
+
+    def check_server_availability(self):
+        """Prüft, ob der Ollama-Server erreichbar ist"""
+        try:
+            response = requests.get("https://f2ki-h100-1.f2.htw-berlin.de:11435/api/tags", 
+                                  verify=False, timeout=5)
+            return response.status_code == 200
+        except Exception:
+            return False
 
     def query_dynamic(self, prompt: str, model_path: str, timeout: int = 0):
+        # Prüfe zuerst, ob der Server überhaupt verfügbar ist
+        if not self.server_available:
+            return "[Error: Ollama server is not available. Please check your internet connection or server status.]"
+            
+        # Prüfe, ob das angeforderte Modell existiert, sonst verwende das Standard-Modell
+        if not model_path.strip().startswith("http") and model_path not in self.get_ollama_models():
+            return f"[Error: Model '{model_path}' not found. Using default model '{self.default_model}' instead.]"
+            
         if timeout <= 0:
             if any(large_model in model_path for large_model in self.large_models):
                 timeout = self.large_model_timeout
@@ -33,6 +62,7 @@ class OllamaVerbindung:
             except Exception as e:
                 error_msg = f"[Error with model {model_path}]: {e}"
                 
+                # Wenn es sich um ein großes Modell handelt, versuche ein kleineres
                 if any(large_model in model_path for large_model in self.large_models):
                     try:
                         fallback_msg = f"\n\nLarge model {model_path} did not respond. Trying fallback to smaller model {self.default_model}..."
@@ -64,6 +94,10 @@ class OllamaVerbindung:
             response = requests.post(self.ollama_url, json=payload, timeout=timeout, verify=False)
             response.raise_for_status()
             return response.json().get("response", "")
+        except requests.exceptions.Timeout:
+            raise Exception(f"Request timed out after {timeout} seconds. Try a smaller model or increase timeout.")
+        except requests.exceptions.ConnectionError:
+            raise Exception("Connection error. Server might be down or unreachable.")
         except Exception as e:
             raise Exception(f"Ollama error: {e}")
 
@@ -92,13 +126,21 @@ class OllamaVerbindung:
             return f"[HF error]: {e}"
 
     def get_ollama_models(self):
+        """Gibt eine Liste der verfügbaren Modelle zurück, sortiert nach Größe (kleine zuerst)"""
+        if not self.server_available:
+            return self.available_models  # Rückgabe der bekannten Modelle, wenn Server nicht erreichbar
+            
         try:
-            response = requests.get("https://f2ki-h100-1.f2.htw-berlin.de:11435/api/tags", verify=False, timeout=20)
+            response = requests.get("https://f2ki-h100-1.f2.htw-berlin.de:11435/api/tags", verify=False, timeout=10)
             response.raise_for_status()
             models = [model["name"] for model in response.json().get("models", [])]
-            small_models = [m for m in models if any(small in m for small in ["3.8b", "1b", "0.6b", "4b", "mini"])]
+            
+            # Sortiere Modelle: Kleine zuerst, dann große
+            small_models = [m for m in models if any(small in m for small in ["3.8b", "1b", "0.6b", "4b", "mini", "7b", "8b"])]
             other_models = [m for m in models if m not in small_models]
+            
             return small_models + other_models
         except Exception as e:
-            return [f"[Error loading Ollama models: {e}]"]
+            # Fallback zu bekannten Modellen bei Fehler
+            return self.available_models
             

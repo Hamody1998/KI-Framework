@@ -12,6 +12,9 @@ import os
 import webbrowser
 import uuid
 from PIL import Image
+import re
+import time
+import requests
 
 class KIExpertInterface:
 

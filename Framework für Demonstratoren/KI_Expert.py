@@ -15,6 +15,7 @@ from PIL import Image
 import re
 import time
 import requests
+import pandas as pd
 
 class KIExpertInterface:
 
@@ -140,7 +141,7 @@ class KIExpertInterface:
 
     def sidebar(self):
         # HTW-Logo als Base64-String hinzufügen
-        htw_logo_base64 = "iVBORw0KGgoAAAANSUhEUgAAAOEAAADhCAMAAAAJbSJIAAAAgVBMVEX///8AAADw8PD8/PzX19eioqLLy8v5+fnd3d15eXnCwsLa2tqysrLo6Ojl5eXh4eFQUFBPT09JSUlxcXFsbGxMTEyEhIQzMzNTU1NOTk4vLy8XFxcpKSkMDAwICAgcHBx+fn5mZmZvb28+Pj4nJycTExMEBATg4OCfn59ISEgYGBh2dnaAgIBVj3WMAAAEKUlEQVR4nO2da3uiOhCGQyKExIImqFcUBUVsvb7/29xJSSg2A0my55xzzv3gPSfKkGR2U1NBEARBEEQBEEQBEEQBEEQBEEQBEH4a0I0Xl6gZXVeHyqf4/EwDqvRz+sP43g0wz7P60+lcI5HYwzTqH5f/g4fozOqPzS/h+PwmOqPzc/hM/QG9YflB/gMvZP6g/ID/Ey/qf5g/B4+Q29Uf8A/wt+oP6h/gS+wS1R/UP8Cn2G3qD6oP8DX2LXqDyA/hMewW1SfwGf4P6l/gf8Gj2G3qT+AP8M7qH+BP8A7qX+Bf8DXU/+g/gS+wY/p9B9Af4BvUW8/oP4AvsFvUP0B/gF9it6g/gD/Db1B/EH+C36D+AP8Af4f+oP4Gv8AfpD+AL7Bf2h/AH+C/pD+gL7BL1B/AF+i/pD+gL8GfpD+AL8EfpD+gL8Efqj+gP8Gvqj+gP8Efqj+gP8Efqj+gP8Efqj+gP8Efqj+gP8Efrj+gP8Efpz+gL8Efpz+gL8Efpz+gL8Efpz+gL8Efpz+gL8EfrL+gP8EfrL+gP8EfrL+gP8EfrL+gP8EfrL+gP8Ev319Qf4Jfrr6w/wS/TX1x/gl+ivrz/BL9FfX3+CX6K/vv4Av0R/ff0Bfo/+gv4A/0d/QX8A/0d/QX8A/0d/QX8A/0d/QX8A/5c+CfqD+Fv0p1B/UL+D36T6Q/1p+E2qP9Sfwfep/lB/F79H9Yf6x/ALVH+oP4cv0f2h/iR8g+oP9SfgLaj+UH8BX0f1h/p7+DqqP9SfwNVUf6g/htej+kP9PfyG6g/15/A9VH+ov4ivofpD/QkU9d+/v/8EiveP548f4vE4xPMEeTwgEsdjcY/HEfGv4vGex3OIRhD5/4l4L454PEI8nsc8HkV8+hDPE/G+8tDPE/F+E+L5LMTzxXg/HvH8IMLzYfG+H/H8EMLz+/B+FvL5KMLz6/F+JvL5EMLzO+J9KPL5CMRzxftQ5PNAxPNF9A+RfATiecL9J8LzXfT/EMLzRdg/8vkg4vmA7B8Z8vkh4vlw3Y+QfASx/M4O+WQQzF+E/CMZ8vmQYf4Y9I+UIf4A/SPlz3956Q/xj/SX8Efs/yn9CfyW3H/S/hL+if0/bX8J/5T9PyN/Cb+n9v+U/SV8g/t/2v4S/pHu/5H9JXxH6/8x/SV8j9b/w/SX8DXa/z/SnyAQRcH/H+lPIIIgCIIgCIIgCIIgCIIgCILw/+0P6T85k0M/b9AAAAAASUVORK5CYII="
+        htw_logo_base64 = "iVBORw0KGgoAAAANSUhEUgAAAOEAAADhCAMAAAAJbSJIAAAAgVBMVEX///8AAADw8PD8/PzX19eioqLLy8v5+fnd3d15eXnCwsLa2tqysrLo6Ojl5eXh4eFQUFBPT09JSUlxcXFsbGxMTEyEhIQzMzNTU1NOTk4vLy8XFxcpKSkMDAwICAgcHBx+fn5mZmZvb28+Pj4nJycTExMEBATg4OCfn59ISEgYGBh2dnaAgIBVj3WMAAAEKUlEQVR4nO2da3uiOhCGQyKExIImqFcUBUVsvb7/29xJSSg2A0my55xzzv3gPSfKkGR2U1NBEARBEEQBEEQBEEQBEEQBEEQBEH4a0I0Xl6gZXVeHyqf4/EwDqvRz+sP43g0wz7P60+lcI5HYwzTqH5f/g4fozOqPzS/h+PwmOqPzc/hM/QG9YflB/gMvZP6g/ID/Ey/qf5g/B4+Q29Uf8A/wt+oP6h/gS+wS1R/UP8Cn2G3qD6oP8DX2LXqDyA/hMewW1SfwGf4P6l/gf8Gj2G3qT+AP8M7qH+BP8A7qX+Bf8DXU/+g/gS+wY/p9B9Af4BvUW8/oP4AvsFvUP0B/gF9it6g/gD/Db1B/EH+C36D+AP8Af4f+oP4Gv8AfpD+AL7Bf2h/AH+C/pD+gL7BL1B/AF+i/pD+gL8GfpD+AL8EfpD+gL8Efqj+gP8Efqj+gP8Efqj+gP8Efqj+gP8Efqj+gP8Efrj+gP8Efpz+gL8Efpz+gL8Efpz+gL8Efpz+gL8Efpz+gL8EfrL+gP8EfrL+gP8EfrL+gP8EfrL+gP8EfrL+gP8Ev319Qf4Jfrr6w/wS/TX1x/gl+ivrz/BL9FfX3+CX6K/vv4Av0R/ff0Bfo/+gv4A/0d/QX8A/0d/QX8A/0d/QX8A/0d/QX8A/5c+CfqD+Fv0p1B/UL+D36T6Q/1p+E2qP9Sfwfep/lB/F79H9Yf6x/ALVH+oP4cv0f2h/iR8g+oP9SfgLaj+UH8BX0f1h/p7+DqqP9SfwNVUf6g/htej+kP9PfyG6g/15/A9VH+ov4ivofpD/QkU9d+/v/8EiveP548f4vE4xPMEeTwgEsdjcY/HEfGv4vGex3OIRhD5/4l4L454PEI8nsc8HkV8+hDPE/G+8tDPE/F+E+L5LMTzxXg/HvH8IMLzYfG+H/H8EMLz+/B+FvL5KMLz6/F+JvL5EMLzO+J9KPL5CMRzxftQ5PNAxPNF9A+RfATiecL9J8LzXfT/EMLzRdg/8vkg4vmA7B8Z8vkh4vlw3Y+QfASx/M4O+WQQzF+E/CMZ8vmQYf4Y9I+UIf4A/SPlz3956Q/xj/SX8Efs/yn9CfyW3H/S/hL+if0/bX8J/5T9PyN/Cb+n9v+U/SV8g/t/2v4S/pHu/5H9JXxH6/8x/SV8j9b/w/SX8DXa/z/SnyAQRcH/H+lPIIIgCIIgCIIgCIIgCIIgCILw/+0P6T85k0M/b9AAAAAASUVORK5CYII="
         
         # Logo mit HTW-Farbe in der Sidebar anzeigen
         st.sidebar.markdown(
@@ -796,31 +797,7 @@ class KIExpertInterface:
                     result = self.ollama_verbindung.query_dynamic(prompt, hf_path)
                 
                 # Display results
-                st.success("NER Results:")
-                
-                # Handle different result formats
-                if isinstance(result, list):
-                    st.json(result)
-                elif isinstance(result, str):
-                    st.text("Raw output from model:")
-                    st.write(result)
-                    # Try to extract JSON from the string if possible
-                    try:
-                        import re
-                        import json
-                        # Look for JSON array pattern
-                        json_match = re.search(r'\[\s*\{.\}\s\]', result, re.DOTALL)
-                        if json_match:
-                            json_str = json_match.group(0)
-                            parsed_json = json.loads(json_str)
-                            st.success("Extracted JSON result:")
-                            st.json(parsed_json)
-                            # Use the parsed JSON for PDF generation
-                            result = parsed_json
-                    except Exception as json_error:
-                        st.warning(f"Could not parse JSON from result: {json_error}")
-                else:
-                    st.write(result)
+                self.display_ner_table(result, name)
                 
                 # Generate PDF if requested
                 if output_type == "PDF":
@@ -1170,6 +1147,67 @@ class KIExpertInterface:
         except Exception as e:
             st.error(f"HTML display error: {e}")
             st.write(result)  # Fallback zur einfachen Anzeige
+
+    def convert_juraner_to_table(self, ner_results):
+        """
+        Konvertiert JuraNER-Ergebnisse in eine flache Tabelle (jede Entity eine Zeile)
+        """
+        rows = []
+        entity_mapping = {
+            'PER': 'PERSON',
+            'GRT': 'COURT', 
+            'GS': 'LAW',
+            'ST': 'LOCATION',
+            'INN': 'COURT',
+            'RR': 'PERSON',
+            'AN': 'PERSON',
+            'DATE': 'DATE'
+        }
+        for item in ner_results:
+            if isinstance(item, dict):
+                entity_group = item.get('entity_group', '')
+                word = item.get('word', '')
+                score = item.get('score', 0)
+                # Score konvertieren
+                if hasattr(score, 'item'):
+                    score = score.item()
+                elif isinstance(score, str):
+                    try:
+                        if 'np.float32(' in score:
+                            score = float(score.split('(')[1].split(')')[0])
+                        else:
+                            score = float(score)
+                    except:
+                        score = 0.0
+                mapped_type = entity_mapping.get(entity_group, entity_group)
+                rows.append({
+                    'TYPE': mapped_type,
+                    'VALUE': word,
+                    'SCORE': round(score, 3)
+                })
+        import pandas as pd
+        df = pd.DataFrame(rows)
+        return df
+
+    def display_ner_table(self, ner_results, model_name):
+        """
+        Zeigt NER-Ergebnisse als klassische Tabelle an
+        """
+        try:
+            df = self.convert_juraner_to_table(ner_results)
+            st.subheader("📊 NER-Tabelle")
+            st.dataframe(df, use_container_width=True)
+            csv = df.to_csv(index=False, encoding='utf-8-sig')
+            st.download_button(
+                label="📥 Download als CSV",
+                data=csv,
+                file_name=f"juraner_results_{model_name}.csv",
+                mime="text/csv"
+            )
+            return df
+        except Exception as e:
+            st.error(f"Fehler beim Erstellen der Tabelle: {e}")
+            return None
 
 if __name__ == "__main__":
     # For testing purposes, we can run the interface with dummy data

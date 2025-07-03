@@ -13,3 +13,5 @@ dependencies:
   - pillow
   - requests
   - ollama 
+  - ldap3 
+  

@@ -1,9 +1,9 @@
 import streamlit as st
-from Datenbank import get_user_by_email
+from ldap_auth import authenticate_ldap_user
 
 class AnmeldeSeite:
     def __init__(self):
-        self.email = ""
+        self.username = ""
         self.password = ""
 
     def render_login(self):
@@ -50,23 +50,25 @@ class AnmeldeSeite:
 
         col1, col2, col3 = st.columns([1, 2, 1])
         with col2:
-            self.email = st.text_input("E-Mail")
-            self.password = st.text_input("Password", type="password")
+            self.username = st.text_input("HTW-Benutzername (z.B. s1234567)")
+            self.password = st.text_input("Passwort", type="password")
 
             if st.button("Login"):
                 self.handle_login()
 
     def handle_login(self):
-        user = get_user_by_email(self.email)
-        if user and user[4] == self.password:
-            st.session_state["user_id"] = user[0]
-            st.session_state["user_first_name"] = user[1]
-            st.session_state["user_last_name"] = user[2]
+        user, error = authenticate_ldap_user(self.username, self.password)
+        if user:
+            st.session_state["user_id"] = user["username"]
+            st.session_state["user_first_name"] = user["full_name"]
+            st.session_state["user_last_name"] = ""
             st.session_state["logged_in"] = True
-            st.session_state["role"] = user[5]
+            st.session_state["role"] = "user"
+            st.session_state["email"] = user["email"]
+            st.success(f"Willkommen, {user['full_name']}!")
             st.rerun()
         else:
-            st.error("Invalid email or password")
+            st.error(error)
 
 # Alias für Rückwärtskompatibilität
 Anmeldung = AnmeldeSeite

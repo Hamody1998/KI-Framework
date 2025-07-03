@@ -1,5 +1,4 @@
 import streamlit as st
-from Registrierung import RegistrierungSeite
 from Anmeldung import AnmeldeSeite
 from Benutzerverwaltung import AdminDashboard
 from Datenbank import create_user_table, create_asset_table, create_example_users
@@ -62,10 +61,6 @@ def zeige_anmeldung():
     st.session_state["Page"] = "Login"
     st.rerun()
 
-def zeige_registrierung():
-    st.session_state["Page"] = "registration"
-    st.rerun()
-
 if "role" in st.session_state:
     rolle = st.session_state["role"]
 
@@ -86,11 +81,3 @@ if "role" in st.session_state:
 if st.session_state["Page"] == "Login":
     AnmeldeSeite().render_login()
     st.markdown("---")
-    if st.button("Don't have an account yet? Register now"):
-        zeige_registrierung()
-
-elif st.session_state["Page"] == "registration":
-    RegistrierungSeite().render()
-    st.markdown("---")
-    if st.button("Back to login"):
-        zeige_anmeldung()

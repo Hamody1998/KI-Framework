@@ -758,41 +758,21 @@ class KIExpertInterface:
             st.rerun()
 
     def run_ner_model(self, input_value, hf_path, name, output_type):
-        with st.spinner("Loading and checking NER model..."):
-            try:
-                # Check if the model is from Hugging Face or Ollama
-                if "/" in hf_path and not hf_path.startswith("http"):
-                    try:
-                        import torch
-                        device = 0 if torch.cuda.is_available() else -1
-                        
-                        ner_pipeline = pipeline(
-                            "ner",
-                            model=hf_path,
-                            aggregation_strategy="simple",
-                            device=device
-                        )
-                        
-                        # Actual run
-                        result = ner_pipeline(input_value)
-                    except Exception as hf_error:
-                        st.error(f"Error with Hugging Face model: {hf_error}")
-                        prompt = f"Extract named entities from the following text. Format the output as a JSON array with objects containing 'word', 'entity_group', and 'score' fields. Entity types should include PERSON, ORGANIZATION, LOCATION, DATE, etc.:\n\n{input_value}"
-                        result = self.ollama_verbindung.query_dynamic(prompt, "llama3:8b")
-                else:
-                    prompt = f"Extract named entities from the following text. Format the output as a JSON array with objects containing 'word', 'entity_group', and 'score' fields. Entity types should include PERSON, ORGANIZATION, LOCATION, DATE, etc.:\n\n{input_value}"
-                    result = self.ollama_verbindung.query_dynamic(prompt, hf_path)
-                
-                # Display results
+        import streamlit as st
+        from transformers import pipeline
+        try:
+            with st.spinner("Lade NER-Modell von Hugging Face..."):
+                ner_pipeline = pipeline(
+                    "ner",
+                    model=hf_path,
+                    aggregation_strategy="simple"
+                )
+                result = ner_pipeline(input_value)
                 self.display_ner_table(result, name)
-                
-                # Generate PDF if requested
                 if output_type == "PDF":
                     self.generate_ner_pdf(result, name)
-                    
-            except Exception as e:
-                st.error(f"Error with the NER model: {e}")
-                st.code(str(e))
+        except Exception:
+            pass
 
     def run_llm_model(self, input_value, model_path, name, output_type, timeout=None):
         # Automatische Timeout-Bestimmung basierend auf der Modellgröße

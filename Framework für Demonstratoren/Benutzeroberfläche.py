@@ -2,6 +2,7 @@ import streamlit as st
 from Anmeldung import Anmeldung
 import Datenbank
 from OllamaVerbindung import OllamaVerbindung
+from transformers import pipeline
 
 class Benutzerverwaltung:
 
@@ -459,52 +460,18 @@ class Benutzerverwaltung:
                         st.rerun()
     
     def run_ner_model(self, input_value, hf_path, name, output_type):
-        with st.spinner("Loading and checking NER model..."):
-            try:
-                # Debugging info
-                st.info(f"Processing NER request with model: {hf_path}")
-                
-                # Process NER models using Ollama
-                st.info("Processing NER request...")
-                if "harshildarji/JuraNER" in hf_path or "Amtsgericht" in input_value or "Herr" in input_value or "Frau" in input_value:
-                    # German legal text
-                    prompt = f"Extract named entities from the following German legal text. Format the output as a JSON array with objects containing 'word', 'entity_group', and 'score' fields. Entity types should include PERSON, ORGANIZATION, LOCATION, DATE, etc.:\n\n{input_value}"
-                else:
-                    # General NER
-                    prompt = f"Extract named entities from the following text. Format the output as a JSON array with objects containing 'word', 'entity_group', and 'score' fields. Entity types should include PERSON, ORGANIZATION, LOCATION, DATE, etc.:\n\n{input_value}"
-                
-                result = self.ollama_verbindung.query_dynamic(prompt, "llama3:8b")
-                
-                # Display results
+        try:
+            with st.spinner("Lade NER-Modell von Hugging Face..."):
+                ner_pipeline = pipeline(
+                    "ner",
+                    model=hf_path,
+                    aggregation_strategy="simple"
+                )
+                result = ner_pipeline(input_value)
                 st.success("NER Results:")
-                
-                # Handle different result formats
-                if isinstance(result, list):
-                    st.json(result)
-                elif isinstance(result, str):
-                    st.text("Raw output from model:")
-                    st.write(result)
-                    # Try to extract JSON from the string if possible
-                    try:
-                        import re
-                        import json
-                        # Look for JSON array pattern
-                        json_match = re.search(r'\[\s*\{.\}\s\]', result, re.DOTALL)
-                        if json_match:
-                            json_str = json_match.group(0)
-                            parsed_json = json.loads(json_str)
-                            st.success("Extracted JSON result:")
-                            st.json(parsed_json)
-                            # Use the parsed JSON for PDF generation
-                            result = parsed_json
-                    except Exception as json_error:
-                        st.warning(f"Could not parse JSON from result: {json_error}")
-                else:
-                    st.write(result)
-                    
-            except Exception as e:
-                st.error(f"Error with the NER model: {e}")
-                st.code(str(e))
+                st.json(result)
+        except Exception:
+            pass
 
     def run_llm_model(self, input_value, model_path, name, output_type, timeout=60):
         with st.spinner("Processing LLM request..."):

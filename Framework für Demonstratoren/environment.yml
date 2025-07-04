@@ -1,4 +1,4 @@
-name: KI_Werkstadt
+name: KI_Werkstatt
 channels:
   - defaults
   - conda-forge

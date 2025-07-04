@@ -50,8 +50,8 @@ class AnmeldeSeite:
 
         col1, col2, col3 = st.columns([1, 2, 1])
         with col2:
-            self.username = st.text_input("HTW-Benutzername (z.B. s1234567)")
-            self.password = st.text_input("Passwort", type="password")
+            self.username = st.text_input("HTW-User Name")
+            self.password = st.text_input("Password", type="password")
 
             if st.button("Login"):
                 self.handle_login()

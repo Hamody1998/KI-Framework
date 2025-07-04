@@ -3,6 +3,42 @@ from Anmeldung import Anmeldung
 import Datenbank
 from OllamaVerbindung import OllamaVerbindung
 from transformers import pipeline
+import matplotlib.cm as cm
+
+# Entity label mapping
+entity_labels = {
+    "AN": "Rechtsbeistand",
+    "EUN": "EUNorm",
+    "GRT": "Gericht",
+    "GS": "Norm",
+    "INN": "Institution",
+    "LD": "Land",
+    "LDS": "Bezirk",
+    "LIT": "Schrifttum",
+    "MRK": "Marke",
+    "ORG": "Organisation",
+    "PER": "Person",
+    "RR": "RichterIn",
+    "RS": "Entscheidung",
+    "ST": "Stadt",
+    "STR": "Strasse",
+    "UN": "Unternehmen",
+    "VO": "Verordnung",
+    "VS": "Richtlinie",
+    "VT": "Vertrag",
+    "RED": "Schwärzung",
+}
+
+def generate_fixed_colors(keys, alpha=0.25):
+    cmap = cm.get_cmap("tab20", len(keys))
+    rgba_colors = {}
+    for i, key in enumerate(keys):
+        r, g, b, _ = cmap(i)
+        rgba = f"rgba({int(r*255)}, {int(g*255)}, {int(b*255)}, {alpha})"
+        rgba_colors[key] = rgba
+    return rgba_colors
+
+ENTITY_COLORS = generate_fixed_colors(list(entity_labels.keys()))
 
 class Benutzerverwaltung:
 
@@ -468,8 +504,8 @@ class Benutzerverwaltung:
                     aggregation_strategy="simple"
                 )
                 result = ner_pipeline(input_value)
-                st.success("NER Results:")
-                st.json(result)
+                highlighted = self.highlight_entities(input_value, result)
+                st.markdown(highlighted, unsafe_allow_html=True)
         except Exception:
             pass
 
@@ -516,5 +552,38 @@ class Benutzerverwaltung:
             # Zur Login-Seite zurückkehren
             st.session_state["Page"] = "Login"
             st.rerun()
+
+    def highlight_entities(self, text, ner_results):
+        """
+        Hebt erkannte Entitäten im Text farbig hervor.
+        """
+        # Sortiere nach Start-Index, damit die Einfügung der Tags nicht die Indizes verschiebt
+        entities = []
+        for ent in ner_results:
+            start = ent.get("start")
+            end = ent.get("end")
+            label = ent.get("entity_group")
+            word = ent.get("word")
+            if start is not None and end is not None:
+                entities.append((start, end, label, word))
+        entities.sort(key=lambda x: x[0])
+
+        # Baue den neuen Text mit HTML
+        highlighted = ""
+        last_idx = 0
+        for start, end, label, word in entities:
+            # Text vor der Entität
+            highlighted += text[last_idx:start]
+            # Entität farbig markieren
+            color = ENTITY_COLORS.get(label, "rgba(200,200,200,0.3)")
+            label_name = entity_labels.get(label, label)
+            highlighted += (
+                f'<span style="background-color:{color}; padding:2px 4px; border-radius:4px;" '
+                f'title="{label_name}">{text[start:end]}</span>'
+            )
+            last_idx = end
+        # Restlicher Text
+        highlighted += text[last_idx:]
+        return highlighted
 
 Benutzerverwaltung()

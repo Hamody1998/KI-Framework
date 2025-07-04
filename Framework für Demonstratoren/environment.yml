@@ -14,7 +14,9 @@ dependencies:
   - requests
   - ollama 
   - ldap3 
+  -pipeline
   - pip:
-    - transformers[pipeline]    
-    
+    - transformers[pipeline]   
+
+
   

@@ -1,3 +1,4 @@
+# pyright: reportArgumentType=false
 import streamlit as st
 from Anmeldung import Anmeldung
 import Datenbank
@@ -502,12 +503,12 @@ class Benutzerverwaltung:
                     "ner",
                     model=hf_path,
                     aggregation_strategy="simple"
-                )
+                )  # type: ignore
                 result = ner_pipeline(input_value)
                 highlighted = self.highlight_entities(input_value, result)
                 st.markdown(highlighted, unsafe_allow_html=True)
-        except Exception:
-            pass
+        except Exception as e:
+            st.error(f"Fehler: {e}")
 
     def run_llm_model(self, input_value, model_path, name, output_type, timeout=60):
         with st.spinner("Processing LLM request..."):
@@ -585,5 +586,3 @@ class Benutzerverwaltung:
         # Restlicher Text
         highlighted += text[last_idx:]
         return highlighted
-
-Benutzerverwaltung()

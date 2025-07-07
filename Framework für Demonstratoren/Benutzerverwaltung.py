@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 from Datenbank import connect, update_user_role
 import Datenbank
+from utils import get_full_name
 
 class AdminDashboard:
     def __init__(self):
@@ -144,7 +145,11 @@ class AdminDashboard:
         """, unsafe_allow_html=True)
 
     def sidebar(self):
-        st.sidebar.title("Admin menu")
+        full_name = get_full_name()
+        if full_name:
+            st.sidebar.title(f"Welcome {full_name}")
+        else:
+            st.sidebar.title("Admin menu")
         st.sidebar.write("Navigation")
 
         if st.sidebar.button("Add user", key="add"):
@@ -318,16 +323,16 @@ class AdminDashboard:
 
         df = pd.DataFrame(assets, columns=[
             "ID", "Name", "HF_Path", "Type", "Input", "Output", "Profession", "Description"
-        ])
+        ])  # type: ignore
 
         # Asset-Name als Textfeld eingeben
         asset_to_delete = st.text_input("Enter asset name to delete")
         if st.button("Delete Asset"):
-            if asset_to_delete in df["Name"].values:
-                asset_id = df[df["Name"] == asset_to_delete]["ID"].values[0]
+            if asset_to_delete in list(df["Name"]):
+                asset_id = list(df[df["Name"] == asset_to_delete]["ID"])[0]
                 Datenbank.delete_asset_by_id(asset_id)
                 st.success(f"Asset '{asset_to_delete}' was deleted.")
-                st.experimental_rerun()
+                st.rerun()
             else:
                 st.error("Asset not found. Please check the name.")
 

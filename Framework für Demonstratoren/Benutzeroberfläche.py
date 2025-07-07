@@ -198,7 +198,15 @@ class Benutzerverwaltung:
         """, unsafe_allow_html=True
 )
     def sidebar(self):
-        st.sidebar.title("Welcome")
+        full_name = ""
+        if "user_first_name" in st.session_state and st.session_state["user_first_name"]:
+            full_name = st.session_state["user_first_name"]
+            if "user_last_name" in st.session_state and st.session_state["user_last_name"]:
+                full_name += f" {st.session_state['user_last_name']}"
+        if full_name:
+            st.sidebar.title(f"Welcome {full_name}")
+        else:
+            st.sidebar.title("Welcome")
         st.sidebar.write("Logged in as User")
         if st.sidebar.button("Dashboard"):
             st.session_state.seite = "dashboard"

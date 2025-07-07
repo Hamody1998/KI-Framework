@@ -17,6 +17,7 @@ import time
 import requests
 import pandas as pd
 import matplotlib.cm as cm
+from utils import get_full_name
 
 # Entity label mapping
 entity_labels = {
@@ -190,7 +191,11 @@ class KIExpertInterface:
             unsafe_allow_html=True
         )
         
-        st.sidebar.title("Welcome")
+        full_name = get_full_name()
+        if full_name:
+            st.sidebar.title(f"Welcome {full_name}")
+        else:
+            st.sidebar.title("Welcome")
         st.sidebar.write("Logged in as Expert")
 
         if st.sidebar.button("Dashboard"):
@@ -799,10 +804,10 @@ class KIExpertInterface:
         try:
             with st.spinner("Lade NER-Modell von Hugging Face..."):
                 ner_pipeline = pipeline(
-                    "ner",
+                    "ner",  # type: ignore
                     model=hf_path,
                     aggregation_strategy="simple"
-                )
+                )  # type: ignore
                 result = ner_pipeline(input_value)
                 self.display_ner_table(result, name)
                 # Hier: farbige Hervorhebung

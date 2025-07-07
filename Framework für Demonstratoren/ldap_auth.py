@@ -3,20 +3,23 @@ import ssl
 from ldap3 import Server, Connection, ALL, Tls, SUBTREE
 from dotenv import load_dotenv
 
-# .env-Datei laden
-load_dotenv()
-
-LDAP_SERVER = os.getenv("LDAP_SERVER")
-LDAP_BASE_DN = os.getenv("LDAP_BASE_DN")
-
-# Debug-Ausgaben
-print(f"[DEBUG] LDAP_SERVER: {LDAP_SERVER}")
-print(f"[DEBUG] LDAP_BASE_DN: {LDAP_BASE_DN}")
-
 # Zusätzliche Konstante für User-DN
 USER_DN_SUFFIX = "ou=idmusers,dc=login,dc=htw-berlin,dc=de"
 
 def authenticate_ldap_user(username: str, password: str):
+    # .env-Datei laden
+    load_dotenv()
+
+    LDAP_SERVER = os.getenv("LDAP_SERVER")
+    LDAP_BASE_DN = os.getenv("LDAP_BASE_DN")
+
+    if LDAP_SERVER is None or LDAP_BASE_DN is None:
+        raise ValueError("LDAP_SERVER and LDAP_BASE_DN must be set in the .env file")
+
+    # Debug-Ausgaben
+    print(f"[DEBUG] LDAP_SERVER: {LDAP_SERVER}")
+    print(f"[DEBUG] LDAP_BASE_DN: {LDAP_BASE_DN}")
+
     # Nur HTW-Studierende zulassen
     if not username.startswith("s"):
         return None, "Nur HTW-Studierende dürfen sich anmelden."

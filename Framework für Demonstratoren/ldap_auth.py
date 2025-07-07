@@ -20,10 +20,6 @@ def authenticate_ldap_user(username: str, password: str):
     print(f"[DEBUG] LDAP_SERVER: {LDAP_SERVER}")
     print(f"[DEBUG] LDAP_BASE_DN: {LDAP_BASE_DN}")
 
-    # Nur HTW-Studierende zulassen
-    if not username.startswith("s"):
-        return None, "Nur HTW-Studierende dürfen sich anmelden."
-
     try:
         # TLS-Konfiguration (ohne Zertifikatsprüfung)
         tls_config = Tls(validate=ssl.CERT_NONE)

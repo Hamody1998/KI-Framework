@@ -1,10 +1,15 @@
 import requests
 import re
+import os
+from dotenv import load_dotenv
 
 class OllamaVerbindung:
 
     def __init__(self, hf_token=None):
-        self.ollama_url = "https://f2ki-h100-1.f2.htw-berlin.de:11435/api/generate"
+        load_dotenv()
+        base_url = os.getenv("OLLAMA_URL", "http://localhost:11434")
+        self.ollama_url = f"{base_url}/api/generate"
+        self.base_url = base_url
         self.hf_token = hf_token
         self.headers = {"Authorization": f"Bearer {hf_token}"} if hf_token else {}
         self.default_model = "phi3:3.8b"  # Kleines, schnelles Modell als Standard
@@ -27,8 +32,8 @@ class OllamaVerbindung:
     def check_server_availability(self):
         """Prüft, ob der Ollama-Server erreichbar ist"""
         try:
-            response = requests.get("https://f2ki-h100-1.f2.htw-berlin.de:11435/api/tags", 
-                                  verify=False, timeout=5)
+            response = requests.get(f"{self.base_url}/api/tags", 
+                                  verify=False, timeout=20)
             return response.status_code == 200
         except Exception:
             return False
@@ -131,7 +136,7 @@ class OllamaVerbindung:
             return self.available_models  # Rückgabe der bekannten Modelle, wenn Server nicht erreichbar
             
         try:
-            response = requests.get("https://f2ki-h100-1.f2.htw-berlin.de:11435/api/tags", verify=False, timeout=10)
+            response = requests.get(f"{self.base_url}/api/tags", verify=False, timeout=10)
             response.raise_for_status()
             models = [model["name"] for model in response.json().get("models", [])]
             

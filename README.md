@@ -36,10 +36,16 @@ Dieses Projekt ist eine webbasierte Plattform zur juristischen Textanalyse. Der 
 
 ## 📝 Lizenz
 
-Dieses Projekt verwendet die **MIT-Lizenz**. Sie erlaubt:
-- Nutzung und Veränderung der Software
-- Verwendung in privaten und kommerziellen Projekten
-- Kompatibilität mit anderen Open-Source-Komponenten
+Lizenz: GNU General Public License v3.0 (GPL-3.0)
+
+Dieses Projekt steht unter der GNU GPL v3.0.
+Die Lizenz erlaubt:
+
+die Nutzung, Änderung und Weiterverbreitung des Codes
+
+sowohl in privaten als auch in kommerziellen Kontexten
+
+unter der Bedingung, dass abgeleitete Projekte ebenfalls unter einer GPL-kompatiblen Lizenz stehenonenten
 
 ## 👤 Autoren
 

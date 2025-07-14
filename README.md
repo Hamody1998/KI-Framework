@@ -36,16 +36,23 @@ Dieses Projekt ist eine webbasierte Plattform zur juristischen Textanalyse. Der 
 
 ## 📝 Lizenz
 
-Lizenz: GNU General Public License v3.0 (GPL-3.0)
+Lizenz: Apache License 2.0
 
-Dieses Projekt steht unter der GNU GPL v3.0.
-Die Lizenz erlaubt:
+Dieses Projekt steht unter der Apache License 2.0 .
 
-die Nutzung, Änderung und Weiterverbreitung des Codes
+Diese Lizenz ist:
 
-sowohl in privaten als auch in kommerziellen Kontexten
+öffentlich & Open Source
 
-unter der Bedingung, dass abgeleitete Projekte ebenfalls unter einer GPL-kompatiblen Lizenz stehenonenten
+mit kommerzieller Nutzung erlaubt
+
+kompatibel mit Hugging Face und Ollama
+
+rechtlich präziser und moderner als MIT
+
+bietet zusätzlichen Patentschutz (vorteilhaft für KI/ML-Projekte)
+
+stehenonenten
 
 ## 👤 Autoren
 

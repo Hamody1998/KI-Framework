@@ -816,8 +816,93 @@ class KIExpertInterface:
                 st.markdown(highlighted, unsafe_allow_html=True)
                 if output_type == "PDF":
                     self.generate_ner_pdf(result, name)
+                elif output_type == "HTML":
+                    self.generate_ner_html(input_value, result, name)
         except Exception:
             pass
+
+    def generate_ner_html(self, input_text, ner_results, name):
+        import webbrowser
+        import tempfile
+        import datetime
+        import os
+        # Farben für Entitätstypen (wie in der App)
+        entity_colors = {
+            'PERSON': '#dc3545',      # Rot
+            'COURT': '#28a745',       # Grün
+            'LAW': '#17a2b8',         # Türkis
+            'LOCATION': '#ffc107',    # Gelb
+            'DATE': '#6c757d',        # Grau
+        }
+        # Entitäten extrahieren
+        entities = []
+        for ent in ner_results:
+            if 'start' in ent and 'end' in ent and 'entity_group' in ent:
+                entities.append({
+                    'start': ent['start'],
+                    'end': ent['end'],
+                    'type': ent['entity_group'],
+                })
+        entities = sorted(entities, key=lambda x: x['start'])
+        # HTML-Text mit farbigen Spans bauen
+        html_text = ""
+        pos = 0
+        for ent in entities:
+            # Text vor Entität
+            if ent['start'] > pos:
+                html_text += input_text[pos:ent['start']]
+            # Entität farbig
+            color = entity_colors.get(ent['type'], '#007bff')
+            html_text += f'<span style="background-color:{color}; color:white; padding:2px 4px; border-radius:4px;">{input_text[ent["start"]:ent["end"]]}</span>'
+            pos = ent['end']
+        # Restlicher Text
+        if pos < len(input_text):
+            html_text += input_text[pos:]
+        # Komplette HTML-Seite
+        full_html = f"""
+        <!DOCTYPE html>
+        <html lang='de'>
+        <head>
+            <meta charset='UTF-8'>
+            <title>NER Ergebnis: {name}</title>
+            <style>
+                body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f8f9fa; color: #222; padding: 40px; }}
+                .ner-text {{ font-size: 1.15em; line-height: 1.7; background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); }}
+                h1 {{ color: #338022; }}
+            </style>
+        </head>
+        <body>
+            <h1>NER Ergebnis: {name}</h1>
+            <div class='ner-text'>{html_text}</div>
+            <div style='margin-top:30px; font-size:0.9em; color:#888;'>Generiert am {datetime.datetime.now().strftime('%d.%m.%Y %H:%M:%S')}</div>
+        </body>
+        </html>
+        """
+        # JSFiddle-Formular generieren
+        jsfiddle_form = f"""
+        <html><body>
+        <form id='fiddleForm' method='post' action='https://jsfiddle.net/api/post/library/pure/' target='_blank'>
+            <input type='hidden' name='html' value=""" + full_html.replace('"', '&quot;').replace("'", "&#39;") + """" />
+        </form>
+        <script>document.getElementById('fiddleForm').submit();</script>
+        </body></html>
+        """
+        # Temporäre Datei erzeugen und im Browser öffnen (Formular für JSFiddle)
+        temp_dir = tempfile.gettempdir()
+        filename = f"jsfiddle_post_{name.replace(' ', '_')}_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}.html"
+        file_path = os.path.join(temp_dir, filename)
+        with open(file_path, "w", encoding="utf-8") as f:
+            f.write(jsfiddle_form)
+        webbrowser.open('file://' + file_path)
+        # Optional: Download-Button in Streamlit
+        import streamlit as st
+        st.download_button(
+            label="Download HTML",
+            data=full_html.encode("utf-8"),
+            file_name=f"ner_result_{name.replace(' ', '_')}.html",
+            mime="text/html"
+        )
+        st.info("Das Ergebnis wurde als HTML an JSFiddle übergeben und im Browser geöffnet.")
 
     def run_llm_model(self, input_value, model_path, name, output_type, timeout=None):
         # Automatische Timeout-Bestimmung basierend auf der Modellgröße

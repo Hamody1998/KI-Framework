@@ -506,6 +506,7 @@ class Benutzerverwaltung:
     
     def run_ner_model(self, input_value, hf_path, name, output_type):
         try:
+            self.last_input_text = input_value  # Für PDF/HTML-Export
             with st.spinner("Lade NER-Modell von Hugging Face..."):
                 ner_pipeline = pipeline(
                     "ner",
@@ -514,9 +515,138 @@ class Benutzerverwaltung:
                 )  # type: ignore
                 result = ner_pipeline(input_value)
                 highlighted = self.highlight_entities(input_value, result)
-                st.markdown(highlighted, unsafe_allow_html=True)
+                st.markdown(highlighted, unsafe_allow_html=True)  # Immer anzeigen
+                if output_type == "PDF":
+                    self.generate_ner_pdf(result, name)
+                elif output_type == "HTML":
+                    self.generate_ner_html(input_value, result, name)
         except Exception as e:
             st.error(f"Fehler: {e}")
+
+    def generate_ner_pdf(self, result, name):
+        import io
+        from fpdf import FPDF
+        import streamlit as st
+        pdf = FPDF()
+        pdf.add_page()
+        pdf.set_font("Arial", size=12)
+        pdf.cell(200, 10, f"NER Results for {name}", 0, 1, 'C')
+        pdf.ln(10)
+        # Farben für Entitätstypen (RGB)
+        entity_colors = {
+            'PERSON': (220, 53, 69),      # Rot
+            'COURT': (40, 167, 69),       # Grün
+            'LAW': (23, 162, 184),        # Türkis
+            'LOCATION': (255, 193, 7),    # Gelb
+            'DATE': (108, 117, 125),      # Grau
+        }
+        input_text = getattr(self, 'last_input_text', None)
+        if input_text is None:
+            pdf.multi_cell(0, 10, "Kein Input-Text verfügbar.")
+        else:
+            entities = []
+            for ent in result:
+                if 'start' in ent and 'end' in ent and 'entity_group' in ent:
+                    entities.append({
+                        'start': ent['start'],
+                        'end': ent['end'],
+                        'type': ent['entity_group'],
+                        'word': ent['word']
+                    })
+            entities = sorted(entities, key=lambda x: x['start'])
+            pos = 0
+            for ent in entities:
+                if ent['start'] > pos:
+                    pdf.set_text_color(0, 0, 0)
+                    pdf.write(8, input_text[pos:ent['start']])
+                color = entity_colors.get(ent['type'], (0, 0, 255))
+                pdf.set_text_color(*color)
+                pdf.write(8, input_text[ent['start']:ent['end']])
+                pos = ent['end']
+            if pos < len(input_text):
+                pdf.set_text_color(0, 0, 0)
+                pdf.write(8, input_text[pos:])
+            pdf.ln(10)
+            pdf.set_text_color(0, 0, 0)
+        pdf_buffer = io.BytesIO()
+        pdf_output = pdf.output(dest='S')
+        if isinstance(pdf_output, str):
+            pdf_buffer.write(pdf_output.encode('latin-1'))
+        else:
+            pdf_buffer.write(pdf_output)
+        pdf_buffer.seek(0)
+        st.download_button(
+            label="Download PDF",
+            data=pdf_buffer.getvalue(),
+            file_name=f"ner_result_{name}.pdf",
+            mime="application/pdf"
+        )
+
+    def generate_ner_html(self, input_text, ner_results, name):
+        import webbrowser
+        import tempfile
+        import datetime
+        import os
+        # Farben für Entitätstypen (wie in der App)
+        entity_colors = {
+            'PERSON': '#dc3545',      # Rot
+            'COURT': '#28a745',       # Grün
+            'LAW': '#17a2b8',         # Türkis
+            'LOCATION': '#ffc107',    # Gelb
+            'DATE': '#6c757d',        # Grau
+        }
+        entities = []
+        for ent in ner_results:
+            if 'start' in ent and 'end' in ent and 'entity_group' in ent:
+                entities.append({
+                    'start': ent['start'],
+                    'end': ent['end'],
+                    'type': ent['entity_group'],
+                })
+        entities = sorted(entities, key=lambda x: x['start'])
+        html_text = ""
+        pos = 0
+        for ent in entities:
+            if ent['start'] > pos:
+                html_text += input_text[pos:ent['start']]
+            color = entity_colors.get(ent['type'], '#007bff')
+            html_text += f'<span style="background-color:{color}; color:white; padding:2px 4px; border-radius:4px;">{input_text[ent["start"]:ent["end"]]}</span>'
+            pos = ent['end']
+        if pos < len(input_text):
+            html_text += input_text[pos:]
+        full_html = f"""
+        <!DOCTYPE html>
+        <html lang='de'>
+        <head>
+            <meta charset='UTF-8'>
+            <title>NER Ergebnis: {name}</title>
+            <style>
+                body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f8f9fa; color: #222; padding: 40px; }}
+                .ner-text {{ font-size: 1.15em; line-height: 1.7; background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); }}
+                h1 {{ color: #338022; }}
+            </style>
+        </head>
+        <body>
+            <h1>NER Ergebnis: {name}</h1>
+            <div class='ner-text'>{html_text}</div>
+            <div style='margin-top:30px; font-size:0.9em; color:#888;'>Generiert am {datetime.datetime.now().strftime('%d.%m.%Y %H:%M:%S')}</div>
+        </body>
+        </html>
+        """
+        temp_dir = tempfile.gettempdir()
+        filename = f"ner_result_{name.replace(' ', '_')}_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}.html"
+        file_path = os.path.join(temp_dir, filename)
+        with open(file_path, "w", encoding="utf-8") as f:
+            f.write(full_html)
+        webbrowser.open('file://' + file_path)
+        import streamlit as st
+        st.download_button(
+            label="Download HTML",
+            data=full_html.encode("utf-8"),
+            file_name=filename,
+            mime="text/html"
+        )
+        st.info(f"HTML wurde im Browser geöffnet und ist gespeichert unter: {file_path}")
 
     def run_llm_model(self, input_value, model_path, name, output_type, timeout=60):
         with st.spinner("Processing LLM request..."):

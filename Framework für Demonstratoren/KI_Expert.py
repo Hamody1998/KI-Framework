@@ -178,7 +178,7 @@ class KIExpertInterface:
 
     def sidebar(self):
         # HTW-Logo als Base64-String hinzufügen
-        htw_logo_base64 = "iVBORw0KGgoAAAANSUhEUgAAAOEAAADhCAMAAAAJbSJIAAAAgVBMVEX///8AAADw8PD8/PzX19eioqLLy8v5+fnd3d15eXnCwsLa2tqysrLo6Ojl5eXh4eFQUFBPT09JSUlxcXFsbGxMTEyEhIQzMzNTU1NOTk4vLy8XFxcpKSkMDAwICAgcHBx+fn5mZmZvb28+Pj4nJycTExMEBATg4OCfn59ISEgYGBh2dnaAgIBVj3WMAAAEKUlEQVR4nO2da3uiOhCGQyKExIImqFcUBUVsvb7/29xJSSg2A0my55xzzv3gPSfKkGR2U1NBEARBEEQBEEQBEEQBEEQBEEQBEH4a0I0Xl6gZXVeHyqf4/EwDqvRz+sP43g0wz7P60+lcI5HYwzTqH5f/g4fozOqPzS/h+PwmOqPzc/hM/QG9YflB/gMvZP6g/ID/Ey/qf5g/B4+Q29Uf8A/wt+oP6h/gS+wS1R/UP8Cn2G3qD6oP8DX2LXqDyA/hMewW1SfwGf4P6l/gf8Gj2G3qT+AP8M7qH+BP8A7qX+Bf8DXU/+g/gS+wY/p9B9Af4BvUW8/oP4AvsFvUP0B/gF9it6g/gD/Db1B/EH+C36D+AP8Af4f+oP4Gv8AfpD+AL7Bf2h/AH+C/pD+gL7BL1B/AF+i/pD+gL8GfpD+AL8EfpD+gL8Efqj+gP8Efqj+gP8Efqj+gP8Efqj+gP8Efqj+gP8Efrj+gP8Efpz+gL8Efpz+gL8Efpz+gL8Efpz+gL8Efpz+gL8EfrL+gP8EfrL+gP8EfrL+gP8EfrL+gP8EfrL+gP8Ev319Qf4Jfrr6w/wS/TX1x/gl+ivrz/BL9FfX3+CX6K/vv4Av0R/ff0Bfo/+gv4A/0d/QX8A/0d/QX8A/0d/QX8A/0d/QX8A/5c+CfqD+Fv0p1B/UL+D36T6Q/1p+E2qP9Sfwfep/lB/F79H9Yf6x/ALVH+oP4cv0f2h/iR8g+oP9SfgLaj+UH8BX0f1h/p7+DqqP9SfwNVUf6g/htej+kP9PfyG6g/15/A9VH+ov4ivofpD/QkU9d+/v/8EiveP548f4vE4xPMEeTwgEsdjcY/HEfGv4vGex3OIRhD5/4l4L454PEI8nsc8HkV8+hDPE/G+8tDPE/F+E+L5LMTzxXg/HvH8IMLzYfG+H/H8EMLz+/B+FvL5KMLz6/F+JvL5EMLzO+J9KPL5CMRzxftQ5PNAxPNF9A+RfATiecL9J8LzXfT/EMLzRdg/8vkg4vmA7B8Z8vkh4vlw3Y+QfASx/M4O+WQQzF+E/CMZ8vmQYf4Y9I+UIf4A/SPlz3956Q/xj/SX8Efs/yn9CfyW3H/S/hL+if0/bX8J/5T9PyN/Cb+n9v+U/SV8g/t/2v4S/pHu/5H9JXxH6/8x/SV8j9b/w/SX8DXa/z/SnyAQRcH/H+lPIIIgCIIgCIIgCIIgCIIgCILw/+0P6T85k0M/b9AAAAAASUVORK5CYII="
+        htw_logo_base64 = "iVBORw0KGgoAAAANSUhEUgAAAOEAAADhCAMAAAAJbSJIAAAAgVBMVEX///8AAADw8PD8/PzX19eioqLLy8v5+fnd3d15eXnCwsLa2tqysrLo6Ojl5eXh4eFQUFBPT09JSUlxcXFsbGxMTEyEhIQzMzNTU1NOTk4vLy8XFxcpKSkMDAwICAgcHBx+fn5mZmZvb28+Pj4nJycTExMEBATg4OCfn59ISEgYGBh2dnaAgIBVj3WMAAAEKUlEQVR4nO2da3uiOhCGQyKExIImqFcUBUVsvb7/29xJSSg2A0my55xzzv3gPSfKkGR2U1NBEARBEEQBEEQBEEQBEEQBEEQBEH4a0I0Xl6gZXVeHyqf4/EwDqvRz+sP43g0wz7P60+lcI5HYwzTqH5f/g4fozOqPzS/h+PwmOqPzc/hM/QG9YflB/gMvZP6g/B4+Q29Uf8A/wt+oP6h/gS+wS1R/UP8Cn2G3qD6oP8DX2LXqDyA/hMewW1SfwGf4P6l/gf8Gj2G3qT+AP8M7qH+BP8A7qX+Bf8DXU/+g/gS+wY/p9B9Af4BvUW8/oP4AvsFvUP0B/gF9it6g/gD/Db1B/EH+C36D+AP8Af4f+oP4Gv8AfpD+AL7Bf2h/AH+C/pD+gL7BL1B/AF+i/pD+gL8GfpD+AL8EfpD+gL8Efqj+gP8Efqj+gP8Efqj+gP8Efqj+gP8Efqj+gP8Efrj+gP8Efpz+gL8Efpz+gL8Efpz+gL8Efpz+gL8Efpz+gL8EfrL+gP8EfrL+gP8EfrL+gP8EfrL+gP8EfrL+gP8Ev319Qf4Jfrr6w/wS/TX1x/gl+ivrz/BL9FfX3+CX6K/vv4Av0R/ff0Bfo/+gv4A/0d/QX8A/0d/QX8A/0d/QX8A/0d/QX8A/5c+CfqD+Fv0p1B/UL+D36T6Q/1p+E2qP9Sfwfep/lB/F79H9Yf6x/ALVH+oP4cv0f2h/iR8g+oP9SfgLaj+UH8BX0f1h/p7+DqqP9SfwNVUf6g/htej+kP9PfyG6g/15/A9VH+ov4ivofpD/QkU9d+/v/8EiveP548f4vE4xPMEeTwgEsdjcY/HEfGv4vGex3OIRhD5/4l4L454PEI8nsc8HkV8+hDPE/G+8tDPE/F+E+L5LMTzxXg/HvH8IMLzYfG+H/H8EMLz+/B+FvL5KMLz6/F+JvL5EMLzO+J9KPL5CMRzxftQ5PNAxPNF9A+RfATiecL9J8LzXfT/EMLzRdg/8vkg4vmA7B8Z8vkh4vlw3Y+QfASx/M4O+WQQzF+E/CMZ8vmQYf4Y9I+UIf4A/SPlz3956Q/xj/SX8Efs/yn9CfyW3H/S/hL+if0/bX8J/5T9PyN/Cb+n9v+U/SV8g/t/2v4S/pHu/5H9JXxH6/8x/SV8j9b/w/SX8DXa/z/SnyAQRcH/H+lPIIIgCIIgCIIgCIIgCIIgCILw/+0P6T85k0M/b9AAAAAASUVORK5CYII="
         
         # Logo mit HTW-Farbe in der Sidebar anzeigen
         st.sidebar.markdown(
@@ -802,6 +802,7 @@ class KIExpertInterface:
         import streamlit as st
         from transformers import pipeline
         try:
+            self.last_input_text = input_value  # Input-Text für PDF-Export speichern
             with st.spinner("Lade NER-Modell von Hugging Face..."):
                 ner_pipeline = pipeline(
                     "ner",  # type: ignore
@@ -848,27 +849,54 @@ class KIExpertInterface:
             pdf = FPDF()
             pdf.add_page()
             pdf.set_font("Arial", size=12)
-            
             pdf.cell(200, 10, f"NER Results for {name}", 0, 1, 'C')
             pdf.ln(10)
 
-            # Versuche, die Ergebnisse als Tabelle zu schreiben
-            try:
-                df = self.convert_juraner_to_table(result)
-                # Tabellenkopf
-                col_widths = [50, 90, 30]
-                headers = ["TYPE", "VALUE", "SCORE"]
-                for i, header in enumerate(headers):
-                    pdf.cell(col_widths[i], 10, header, 1, 0, 'C')
-                pdf.ln()
-                # Tabelleninhalt
-                for _, row in df.iterrows():
-                    pdf.cell(col_widths[0], 10, str(row['TYPE']), 1)
-                    pdf.cell(col_widths[1], 10, str(row['VALUE']), 1)
-                    pdf.cell(col_widths[2], 10, str(row['SCORE']), 1, ln=1)
-            except Exception as e:
-                # Fallback: Schreibe als Text
-                pdf.multi_cell(0, 10, "Fehler beim Erstellen der Tabelle. Rohdaten:\n" + str(result))
+            # Farben für Entitätstypen (RGB)
+            entity_colors = {
+                'PERSON': (220, 53, 69),      # Rot
+                'COURT': (40, 167, 69),       # Grün
+                'LAW': (23, 162, 184),        # Türkis
+                'LOCATION': (255, 193, 7),    # Gelb
+                'DATE': (108, 117, 125),      # Grau
+                # Weitere Typen nach Bedarf
+            }
+
+            # Hole den Input-Text aus den NER-Ergebnissen (wird in run_ner_model übergeben)
+            # Hier muss der Input-Text als Argument übergeben werden, daher hole ich ihn aus self.last_input_text
+            input_text = getattr(self, 'last_input_text', None)
+            if input_text is None:
+                pdf.multi_cell(0, 10, "Kein Input-Text verfügbar.")
+            else:
+                # Erstelle eine Liste aller Entitäten mit Start/End-Positionen
+                entities = []
+                for ent in result:
+                    if 'start' in ent and 'end' in ent and 'entity_group' in ent:
+                        entities.append({
+                            'start': ent['start'],
+                            'end': ent['end'],
+                            'type': ent['entity_group'],
+                            'word': ent['word']
+                        })
+                # Sortiere Entitäten nach Startposition
+                entities = sorted(entities, key=lambda x: x['start'])
+                pos = 0
+                for ent in entities:
+                    # Text vor der Entität (schwarz)
+                    if ent['start'] > pos:
+                        pdf.set_text_color(0, 0, 0)
+                        pdf.write(8, input_text[pos:ent['start']])
+                    # Entität farbig
+                    color = entity_colors.get(ent['type'], (0, 0, 255))
+                    pdf.set_text_color(*color)
+                    pdf.write(8, input_text[ent['start']:ent['end']])
+                    pos = ent['end']
+                # Restlicher Text nach der letzten Entität
+                if pos < len(input_text):
+                    pdf.set_text_color(0, 0, 0)
+                    pdf.write(8, input_text[pos:])
+                pdf.ln(10)
+                pdf.set_text_color(0, 0, 0)
 
             pdf_buffer = io.BytesIO()
             pdf_output = pdf.output(dest='S')

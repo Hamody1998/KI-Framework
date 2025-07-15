@@ -810,7 +810,7 @@ class KIExpertInterface:
                     aggregation_strategy="simple"
                 )  # type: ignore
                 result = ner_pipeline(input_value)
-                self.display_ner_table(result, name)
+                # self.display_ner_table(result, name)  # Tabelle wird nicht mehr angezeigt
                 # Hier: farbige Hervorhebung
                 highlighted = self.highlight_entities(input_value, result)
                 st.markdown(highlighted, unsafe_allow_html=True)
